@@ -34,6 +34,8 @@ describe('◀ goes back one level, named after where it goes', () => {
     const { history } = mount(<AppRoutes />, { store, path: '/room/endgames' });
     fireEvent.click(within(await screen.findByRole('article', { name: /Luceny/ })).getByRole('button', { name: 'Otwórz' }));
     await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/lucena(\?|$)/));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Zamknij' }));   // its note pops up first
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const b = await up();
     expect(b.textContent).toMatch(/◀\s*Końcówki/);
     fireEvent.click(b);

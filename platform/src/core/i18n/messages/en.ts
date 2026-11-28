@@ -60,6 +60,7 @@ export const en = {
   view: "View",
   legend: "What do I see?",
   close: "Close",
+  aboutBoard: "About this board",
   finish: "Finish ✓",
   tapASquare: "Tap a square on the board",
   themeFamily: "Look",

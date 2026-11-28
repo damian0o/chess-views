@@ -16,6 +16,7 @@ import { Toggle } from '../ui/Toggle';
 import { ROOM_NAME } from '../rooms/names';
 import { useAnalysis } from '../board/useAnalysis';
 import { EnginePanel } from '../board/EnginePanel';
+import { EntryInfo } from '../board/EntryInfo';
 import { Arrows } from '../board/Arrows';
 import { GuessPanel, type Guess } from '../board/GuessPanel';
 import { tapGuess, type GuessState } from '@core/guess';
@@ -42,6 +43,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const player = useApp((s) => s.player);
   const boardFrom = useApp((s) => s.boardFrom);
   const library = useApp((s) => s.libraryList)();
+  const [noteOpen, setNoteOpen] = useState(false);
   const [knight, setKnight] = useState<Square | undefined>(() => { const sq = new URLSearchParams(search).get('sq'); return sq && /^[a-h][1-8]$/.test(sq) ? sq as Square : undefined; });
   const fen = session?.game.fen(session.ply);
   const engineOn = !!session?.look.engine;
@@ -86,6 +88,13 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     }, 300);
     return () => clearTimeout(timer);
   }, [session, navigate]);
+  // A library board's note opens once when the board opens: it often sets the task ("how do you stop it?").
+  const openedEntry = session?.entry?.id;
+  useEffect(() => {
+    if (!openedEntry || store.getState().noteShownFor === openedEntry) return;
+    store.setState({ noteShownFor: openedEntry });
+    setNoteOpen(true);
+  }, [openedEntry, store]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -114,15 +123,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
 
   return (
     <>
-      <TopBar title={t('freeBoard')} up={upFrom} />
+      <TopBar title={entry?.name ?? t('freeBoard')} up={upFrom}
+        extra={entry ? <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} /> : undefined} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex flex-col gap-3">
-          {entry && (
-            <section aria-labelledby="entry-name" className="flex flex-col gap-1 rounded-card bg-card p-3 shadow-card">
-              <h2 id="entry-name" className="text-lg font-black">{entry.name}</h2>
-              <p className="text-ink-soft">{tx(entry.note)}</p>
-            </section>
-          )}
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pick.from ? { right: pick.from } : {}}

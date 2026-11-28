@@ -20,7 +20,7 @@ export function Home() {
   const unlocked = useApp((s) => s.recogniseUnlocked)();
   const rooms = useMemo(() => buildRooms(lessons, library), [lessons, library]);
   const store = useAppStore();
-  useEffect(() => { store.setState({ boardFrom: null }); }, [store]);   // a board opened from home comes back home
+  useEffect(() => { store.setState({ boardFrom: null, noteShownFor: null }); }, [store]);   // a board opened from home comes back home
   const last = player ? lastOpenLesson(player, lessons) : null;
 
   return (

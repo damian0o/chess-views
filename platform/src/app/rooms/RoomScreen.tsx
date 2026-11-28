@@ -19,7 +19,7 @@ export function RoomScreen({ id }: { id: string }) {
   const rooms = useMemo(() => buildRooms(lessons, library), [lessons, library]);
   const [family, setFamily] = useState<Family | null>(null);
   const store = useAppStore();
-  useEffect(() => { store.setState({ boardFrom: `/room/${id}` }); }, [store, id]);   // a board opened from here comes back here
+  useEffect(() => { store.setState({ boardFrom: `/room/${id}`, noteShownFor: null }); }, [store, id]);   // a board opened from here comes back here
   const room = rooms.find((r) => r.id === id);
   if (!(ROOMS as readonly string[]).includes(id) || !room) return <><TopBar title={t('home')} /><main className="p-4"><p>{t('nothingFound')}</p></main></>;
   const view = familyView(rooms, id as Room, family);

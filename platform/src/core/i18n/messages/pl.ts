@@ -61,6 +61,7 @@ export const pl: Record<keyof typeof en, Message> = {
   view: "Widok",
   legend: "Co widzę?",
   close: "Zamknij",
+  aboutBoard: "Opis planszy",
   finish: "Zakończ ✓",
   tapASquare: "Dotknij pola na szachownicy",
   themeFamily: "Wygląd",

@@ -34,6 +34,7 @@ test('a second position opens, and Back returns to its room', async ({ page }) =
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/position\/lucena/);
   const first = page.url();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();   // its note pops up first
   await page.getByRole('button', { name: 'Końcówki', exact: true }).click();   // ◀ back to the room it came from
   await expect(page).toHaveURL(/#\/room\/endgames$/);
   await page.goto('./#/room/patterns');
@@ -45,4 +46,20 @@ test('a second position opens, and Back returns to its room', async ({ page }) =
   await page.goBack();
   await expect(page).toHaveURL(/#\/room\/patterns/);
   expect(errors).toEqual([]);
+});
+
+test('a library board: its note pops up on start, fits the screen, and ⓘ in the bar opens it again', async ({ page }, info) => {
+  await addPlayer(page, 'Ola');
+  await page.goto('./#/room/patterns');
+  await page.getByRole('article', { name: 'Groźba mata szkolnego' }).getByRole('button', { name: 'Otwórz' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/jak to zatrzymasz\?/)).toBeInViewport();
+  await page.screenshot({ path: info.outputPath('note.png') });
+  await dialog.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Groźba mata szkolnego' })).toBeVisible();
+  await page.mouse.wheel(0, 600);                       // the bar stays on top, so ⓘ is always one tap away
+  await page.getByRole('button', { name: 'Opis planszy' }).click();
+  await expect(page.getByRole('dialog').getByText(/jak to zatrzymasz\?/)).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
 });

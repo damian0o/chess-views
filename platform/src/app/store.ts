@@ -31,6 +31,8 @@ export interface AppState {
   boardFrom: string | null;
   /** The free board's position and settings. */
   session: Session | null;
+  /** The library board whose note popup has opened already, so it opens once and not again after Print or a move. Not saved. */
+  noteShownFor: string | null;
   openBoard(params: URLSearchParams): void;
   /** A library entry by id, with its name and note on the board; an unknown id says so and opens the start. */
   openPosition(id: string, params: URLSearchParams): void;
@@ -101,7 +103,7 @@ export function createAppStore(deps: StoreDeps) {
     };
 
     return {
-      players: [], player: null, run: null, round: null, toast: null, returnTo: null, boardFrom: null, session: null,
+      players: [], player: null, run: null, round: null, toast: null, returnTo: null, boardFrom: null, session: null, noteShownFor: null,
 
       openBoard(params) {
         const pos = params.get('pos');
