@@ -174,7 +174,8 @@ export function LessonScreen({ id, stepId }: { id: string; stepId?: string | und
     });
   }, [id, stepId, store, navigate]);
   if (!run || isRound || run.lesson.id !== id) return null;
-  return <RunScreen run={run} onDone={() => navigate('/home')} onStep={(r) => navigate(`/lesson/${id}/${r.step.id}`, { replace: true })} />;
+  // A finished lesson goes back to its room, where the next one is waiting.
+  return <RunScreen run={run} onDone={() => navigate(`/room/${roomOfLesson(run.lesson)}`)} onStep={(r) => navigate(`/lesson/${id}/${r.step.id}`, { replace: true })} />;
 }
 
 /** #/recognise/<seed>/<n>: a Recognise round on the same screen. */

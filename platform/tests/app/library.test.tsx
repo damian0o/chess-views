@@ -32,7 +32,7 @@ describe('positions in a room (the library, now by room)', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Plansza' }));
     await waitFor(() => expect(store.getState().session?.game.length).toBe(33));
     expect(store.getState().session?.look).toEqual({ pieces: 'pieces', moves: 'roads' });
-    expect(history.at(-1)).toMatch(/^\/board/);
+    expect(history.at(-1)).toMatch(/^\/position\/opera-game\?ply=23/);
   });
 });
 

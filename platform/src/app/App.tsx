@@ -37,6 +37,7 @@ export function AppRoutes() {
         <Route path="/home"><Home /></Route>
         <Route path="/settings"><Settings /></Route>
         <Route path="/board"><FreeBoard /></Route>
+        <Route path="/position/:id">{(p) => <FreeBoard entryId={p.id} />}</Route>
         <Route path="/library"><Redirect to="/home" replace /></Route>
         <Route path="/room/:id">{(p) => <RoomScreen id={p.id} />}</Route>
         <Route path="/print"><Print /></Route>

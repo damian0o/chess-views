@@ -19,7 +19,8 @@ test('an old FEN link opens the free board with its view and flip', async ({ pag
 test('an old #pos link opens the library entry', async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.goto('./#pos=opera-game');
-  await expect(page.getByText(/Morphy/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Morphy/ })).toBeVisible();     // its name and note above the board
+  await expect(page).toHaveURL(/#\/position\/opera-game\?ply=23/);
 });
 test('an old Recognise link still goes to the POC', async ({ page }) => {
   await page.goto('./#lesson=recognise&seed=5&step=1');

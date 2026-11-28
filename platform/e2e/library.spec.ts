@@ -9,7 +9,7 @@ test('open a room from home, search its positions and open one in the free board
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('lucena');
   await expect(page.getByRole('article')).toHaveCount(1);
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
-  await expect(page).toHaveURL(/#\/board\?/);
+  await expect(page).toHaveURL(/#\/position\/lucena/);
   await expect(page.getByRole('grid')).toBeVisible();
 });
 
@@ -32,14 +32,14 @@ test('a second position opens, and Back returns to its room', async ({ page }) =
   await page.goto('./#/room/endgames');
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('lucena');
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
-  await expect(page).toHaveURL(/#\/board\?/);
+  await expect(page).toHaveURL(/#\/position\/lucena/);
   const first = page.url();
   await page.getByRole('button', { name: 'Końcówki', exact: true }).click();   // ◀ back to the room it came from
   await expect(page).toHaveURL(/#\/room\/endgames$/);
   await page.goto('./#/room/patterns');
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('back-rank');
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
-  await expect(page).toHaveURL(/#\/board\?/);
+  await expect(page).toHaveURL(/#\/position\/back-rank/);
   await expect(page.getByText(/Coś poszło nie tak/)).toHaveCount(0);
   expect(page.url()).not.toBe(first);
   await page.goBack();

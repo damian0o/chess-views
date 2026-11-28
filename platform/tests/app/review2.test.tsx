@@ -81,7 +81,7 @@ describe('I2: the print sheet goes back to the board', () => {
     store.getState().openBoard(new URLSearchParams('pos=lucena'));
     const { history } = mount(<AppRoutes />, { store, path: '/print' });
     fireEvent.click(await screen.findByRole('button', { name: /Wstecz/ }));
-    await waitFor(() => expect(history.at(-1)).toMatch(/^\/board/));
+    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/lucena/));
   });
 });
 

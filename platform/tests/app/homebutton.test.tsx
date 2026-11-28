@@ -33,7 +33,7 @@ describe('◀ goes back one level, named after where it goes', () => {
     const store = await withPlayer();
     const { history } = mount(<AppRoutes />, { store, path: '/room/endgames' });
     fireEvent.click(within(await screen.findByRole('article', { name: /Luceny/ })).getByRole('button', { name: 'Otwórz' }));
-    await waitFor(() => expect(history.at(-1)).toMatch(/^\/board\?/));
+    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/lucena(\?|$)/));
     const b = await up();
     expect(b.textContent).toMatch(/◀\s*Końcówki/);
     fireEvent.click(b);

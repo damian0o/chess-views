@@ -59,17 +59,16 @@ export async function answerStep(page: Page) {
   await expect(next).toBeEnabled();
 }
 
-/** Walk a lesson from its first step to the end; lands on home. */
+/** Walk a lesson from its first step to the end; lands on the lesson's room. */
 export async function walkLesson(page: Page, id: string) {
   await page.goto(`./#/lesson/${id}`);
   await expect(page.locator('[data-step-text]')).toBeVisible();
   for (let guard = 0; guard < 80; guard++) {
     await answerStep(page);
     const finishing = (await nextButton(page).textContent())?.startsWith('Zakończ');
-    if (finishing) { await pressFinish(page); break; }
+    if (finishing) { await pressFinish(page, /#\/room\/[a-z]+$/); break; }
     await pressNext(page);
   }
-  await expect(page).toHaveURL(/#\/home$/);
 }
 
 /** Press Next once the double-tap window (300 ms after a step change) has passed, and expect the step to move. */
@@ -81,12 +80,12 @@ export async function pressNext(page: Page) {
   await expect(page).not.toHaveURL(before);
 }
 
-/** Press "Zakończ ✓" the same way and expect to land on home. */
-export async function pressFinish(page: Page) {
+/** Press "Zakończ ✓" the same way and expect to land where it leads: a lesson's room, or home after a round. */
+export async function pressFinish(page: Page, to: RegExp) {
   await openBoard(page);
   await page.waitForTimeout(350);
   await nextButton(page).click();
-  await expect(page).toHaveURL(/#\/home$/);
+  await expect(page).toHaveURL(to);
 }
 
 /** Unfold the look picker (it starts folded on a phone); a no-op when it is already open. */

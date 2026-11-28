@@ -68,7 +68,7 @@ describe('a room', () => {
     expect(within(elsewhere).getByText('Mat Legala')).toBeTruthy();
     expect(within(elsewhere).getByText('Partia włoska')).toBeTruthy();
     fireEvent.click(within(elsewhere).getByRole('button', { name: /Partia włoska/ }));
-    await waitFor(() => expect(history.at(-1)).toMatch(/^\/board\?/));
+    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/italian-opening(\?|$)/));
   });
   test('a short list of positions has no tag chips or search: one position under the f7 filter', async () => {
     const store = await withPlayer();
@@ -85,6 +85,6 @@ describe('a room', () => {
     expect(screen.getAllByRole('article', { name: 'Mat Legala' })).toHaveLength(1);
     expect(screen.queryByRole('article', { name: "Partia w operze Morphy'ego" })).toBeNull();
     fireEvent.click(within(legal).getByRole('button', { name: 'Plansza' }));
-    await waitFor(() => expect(history.at(-1)).toMatch(/^\/board\?/));
+    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/legal-1750\?/));
   });
 });

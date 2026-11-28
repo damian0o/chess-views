@@ -32,6 +32,8 @@ export interface AppState {
   /** The free board's position and settings. */
   session: Session | null;
   openBoard(params: URLSearchParams): void;
+  /** A library entry by id, with its name and note on the board; an unknown id says so and opens the start. */
+  openPosition(id: string, params: URLSearchParams): void;
   loadBoardText(text: string): Promise<MessageKey | null>;
   setPly(ply: number): void;
   stepPly(by: number): void;
@@ -103,21 +105,23 @@ export function createAppStore(deps: StoreDeps) {
 
       openBoard(params) {
         const pos = params.get('pos');
-        if (pos !== null && !params.has('fen') && !params.has('pgn')) {
-          // An old #pos link: a library entry by id, in its own look unless the link says otherwise.
-          const entry = deps.library[get().player?.locale ?? 'pl']?.find((e) => e.id === pos);
-          const named = ['view', 'pieces', 'moves', 'strategy', 'diamond', 'engine'].some((k) => params.has(k));
-          const look = named ? lookFromParams(params) : entry?.look ?? PLAIN;
-          const solve = !!entry?.tags.includes('problem') || params.get('solve') === '1';
-          const s = entry ? openSession(entry.source, { look, flip: params.get('flip') === '1', solve, ...(params.has('ply') ? { ply: Number(params.get('ply')) } : {}) }) : null;
-          if (!s || 'error' in s) { say('posNotFound'); set({ session: openSession({ kind: 'fen', fen: START_FEN }, { look }) as Session }); return; }
-          set({ session: s });
-          return;
-        }
+        if (pos !== null && !params.has('fen') && !params.has('pgn')) { get().openPosition(pos, params); return; }
         const s = sessionFromParams(params);
         if (s && 'error' in s) say(s.error);
         const ok = s && !('error' in s) ? s : null;
         set({ session: ok ?? (openSession({ kind: 'fen', fen: START_FEN }, { look: lookFromParams(params) }) as Session) });
+      },
+
+      openPosition(id, params) {
+        // A library entry by id (#/position/<id>, or an old #pos link), in its own look unless the link names one.
+        const entry = deps.library[get().player?.locale ?? 'pl']?.find((e) => e.id === id);
+        const named = ['view', 'pieces', 'moves', 'strategy', 'diamond', 'engine'].some((k) => params.has(k));
+        const own = entry?.look ?? PLAIN;
+        const look = named ? lookFromParams(params) : own;
+        const solve = !!entry?.tags.includes('problem') || params.get('solve') === '1';
+        const s = entry ? openSession(entry.source, { look, flip: params.get('flip') === '1', solve, ...(params.has('ply') ? { ply: Number(params.get('ply')) } : {}) }) : null;
+        if (!s || 'error' in s) { say('posNotFound'); set({ session: openSession({ kind: 'fen', fen: START_FEN }, { look }) as Session }); return; }
+        set({ session: { ...s, entry: { id: entry!.id, look: own } } });
       },
 
       async loadBoardText(text) {

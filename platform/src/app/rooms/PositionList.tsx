@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Input, Label, SearchField } from 'react-aria-components';
-import { openSession, sessionParams, sessionScene } from '@core/session';
+import { openSession, sessionHref, sessionScene } from '@core/session';
 import type { LibraryEntry } from '@core/types';
 import { useT, useText } from '../i18n';
 import { Board } from '../board/Board';
 import { Button } from '../ui/Button';
 import { PLAIN } from '@core/look';
 
-/** The free-board address that opens a library position in its own look (a problem hides its later moves). */
+/** The address that opens a library position in its own look, with its name and note: /position/<id>?… */
 export function entryHref(e: LibraryEntry): string | null {
   const s = openSession(e.source, { look: e.look ?? PLAIN, solve: e.tags.includes('problem') });
-  return 'error' in s ? null : `/board?${sessionParams(s).toString()}`;
+  return 'error' in s ? null : sessionHref({ ...s, entry: { id: e.id, look: e.look ?? PLAIN } });
 }
 
 /** Library positions: search, tag chips, and cards that open the position in the free board. */

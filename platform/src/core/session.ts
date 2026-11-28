@@ -7,7 +7,11 @@ import { analyse } from './analysis/index';
 import type { ResolvedScene } from './scene';
 import type { MessageKey } from './i18n/index';
 
-export type Session = { source: PositionSource; game: Game; ply: number; flip: boolean; look: BoardLook; headers: Record<string, string>; /** A problem: the moves after the current one stay hidden. */ solve?: boolean };
+export type Session = {
+  source: PositionSource; game: Game; ply: number; flip: boolean; look: BoardLook; headers: Record<string, string>;
+  /** A problem: the moves after the current one stay hidden. */ solve?: boolean;
+  /** Opened from the library: the entry's id and its own look. Loading anything else drops it. */ entry?: { id: string; look: BoardLook };
+};
 export type SessionError = { error: MessageKey; detail?: string };
 export type SessionOptions = { ply?: number; flip?: boolean; look?: BoardLook; solve?: boolean };
 
@@ -80,6 +84,20 @@ export function sessionParams(s: Session): URLSearchParams {
   return p;
 }
 
+/**
+ * The address of a session. A library entry has its own path, /position/<id>, followed only by what the
+ * child changed: the ply, flip and the look. A plain look that is not the entry's own says so with
+ * view=board, because a bare /position link opens the entry in its own look.
+ */
+export function sessionHref(s: Session): string {
+  if (!s.entry) return `/board?${sessionParams(s).toString()}`;
+  const p = sessionParams(s);
+  for (const k of ['fen', 'pgn', 'solve']) p.delete(k);
+  if (isPlain(s.look) && !isPlain(s.entry.look)) p.set('view', 'board');
+  const q = p.toString();
+  return `/position/${s.entry.id}${q ? `?${q}` : ''}`;
+}
+
 /** The session a link names; null when the link carries neither a fen nor a pgn. */
 export function sessionFromParams(p: URLSearchParams): Session | SessionError | null {
   const opts: SessionOptions = { flip: p.get('flip') === '1', ...(p.get('solve') === '1' ? { solve: true } : {}) };
@@ -98,6 +116,8 @@ export function sessionFromParams(p: URLSearchParams): Session | SessionError | 
   }
   return null;
 }
+
+const isPlain = (l: BoardLook): boolean => l.pieces === 'pieces' && !l.moves && !l.strategy && !l.diamond && !l.engine;
 
 const oneOf = <T extends string>(list: readonly T[], v: string | null): T | undefined => (v !== null && (list as readonly string[]).includes(v) ? v as T : undefined);
 

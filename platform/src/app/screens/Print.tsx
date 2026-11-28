@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { sessionParams } from '@core/session';
+import { sessionHref } from '@core/session';
 import { printSheet } from '@core/print';
 import { useApp } from '../appStore';
 import { useT } from '../i18n';
@@ -19,7 +19,7 @@ export function Print() {
     <main className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
       <div className="flex gap-2 print:hidden">
         <Button onPress={() => window.print()}>{t('print')}</Button>
-        <Button tone="quiet" onPress={() => navigate(`/board?${sessionParams(session).toString()}`)}>◀ {t('back')}</Button>
+        <Button tone="quiet" onPress={() => navigate(sessionHref(session))}>◀ {t('back')}</Button>
       </div>
       <section data-testid="print-sheet" id="print-sheet" className="flex flex-col gap-3 bg-white p-6 text-black">
         <h1 className="text-2xl font-black">{sheet.title}</h1>

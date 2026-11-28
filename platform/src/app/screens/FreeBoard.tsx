@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
-import { sessionParams, sessionScene } from '@core/session';
+import { sessionHref, sessionScene } from '@core/session';
 import type { Square } from '@core/types';
 import { showsSquareNames } from '@core/storage/index';
 import { useApp, useAppStore } from '../appStore';
-import { useT } from '../i18n';
+import { useT, useText } from '../i18n';
 import { Board } from '../board/Board';
 import { MoveStrip } from '../board/MoveStrip';
 import { LoadDialog } from '../board/LoadDialog';
@@ -25,15 +25,23 @@ import { optionStates, optionsOf } from '@core/look';
 
 const ALL_OPTIONS = [...OPTION_IDS];
 
-/** #/board?fen=…|pgn=…&ply=&pieces=&moves=&strategy=&diamond=1&engine=1&flip=1 — any position or game, every board look option mixed freely. The address follows the board. */
-export function FreeBoard() {
-  const t = useT();
-  const [, navigate] = useLocation();
+/** The address on screen, its query in one spelling so it compares with sessionHref. */
+const addressOf = (path: string, search: string) => { const q = new URLSearchParams(search).toString(); return q ? `${path}?${q}` : path; };
+
+/**
+ * #/board?fen=…|pgn=…&ply=&pieces=&moves=&strategy=&diamond=1&engine=1&flip=1 — any position or game, every board look option mixed freely.
+ * #/position/<id>?… — a library entry, with its name and note above the board. The address follows the board.
+ */
+export function FreeBoard({ entryId }: { entryId?: string } = {}) {
+  const t = useT(); const tx = useText();
+  const [path, navigate] = useLocation();
   const search = useSearch();
+  const here = addressOf(path, search);
   const store = useAppStore();
   const session = useApp((s) => s.session);
   const player = useApp((s) => s.player);
   const boardFrom = useApp((s) => s.boardFrom);
+  const library = useApp((s) => s.libraryList)();
   const [knight, setKnight] = useState<Square | undefined>(() => { const sq = new URLSearchParams(search).get('sq'); return sq && /^[a-h][1-8]$/.test(sq) ? sq as Square : undefined; });
   const fen = session?.game.fen(session.ply);
   const engineOn = !!session?.look.engine;
@@ -58,21 +66,23 @@ export function FreeBoard() {
 
   // The address opens a session only when it differs from the board on screen (one owner, no loop).
   useEffect(() => {
-    const cur = store.getState().session;
-    if (cur && sessionParams(cur).toString() === new URLSearchParams(search).toString()) return;
+    const st = store.getState();
+    const cur = st.session;
+    if (cur && sessionHref(cur) === here) return;
+    if (entryId !== undefined) { st.openPosition(entryId, new URLSearchParams(search)); return; }
     if (cur && !search) return;
-    store.getState().openBoard(new URLSearchParams(search));
-  }, [search, store]);
+    st.openBoard(new URLSearchParams(search));
+  }, [here, entryId, search, store]);
   // The board writes the address only when the board changes, and at most once per pause (Safari limits
   // replaceState bursts); an address change alone never writes back.
-  const searchRef = useRef(search);
-  searchRef.current = search;
+  const hereRef = useRef(here);
+  hereRef.current = here;
   useEffect(() => {
     if (!session) return;
-    const p = sessionParams(session).toString();
-    if (p === new URLSearchParams(searchRef.current).toString()) return;
+    const h = sessionHref(session);
+    if (h === hereRef.current) return;
     const timer = setTimeout(() => {
-      if (p !== new URLSearchParams(searchRef.current).toString()) { try { navigate(`/board?${p}`, { replace: true }); } catch { /* address not updated */ } }
+      if (h !== hereRef.current) { try { navigate(h, { replace: true }); } catch { /* address not updated */ } }
     }, 300);
     return () => clearTimeout(timer);
   }, [session, navigate]);
@@ -89,14 +99,16 @@ export function FreeBoard() {
   }, [store]);
 
   if (!session) return null;
-  const roomFrom = boardFrom?.match(/^\/room\/(\w+)$/)?.[1];
-  const upFrom = roomFrom && roomFrom in ROOM_NAME ? { to: boardFrom!, label: t(ROOM_NAME[roomFrom as keyof typeof ROOM_NAME]) } : undefined;
+  const entry = session.entry ? library.find((e) => e.id === session.entry!.id) : undefined;
+  // Back to the room the board was opened from; a library board opened straight from a link goes to its own room.
+  const roomFrom = boardFrom?.match(/^\/room\/(\w+)$/)?.[1] ?? entry?.room;
+  const upFrom = roomFrom && roomFrom in ROOM_NAME ? { to: `/room/${roomFrom}`, label: t(ROOM_NAME[roomFrom as keyof typeof ROOM_NAME]) } : undefined;
   const scene = sessionScene(session);
   const names = !!player && showsSquareNames(player);
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();
   const copy = async () => {
-    const url = `${location.origin}${location.pathname}#/board?${sessionParams(session).toString()}`;
+    const url = `${location.origin}${location.pathname}#${sessionHref(session)}`;
     try { await navigator.clipboard.writeText(url); store.setState({ toast: t('linkCopied') }); } catch { store.setState({ toast: t('linkCopyFailed') }); }
   };
 
@@ -105,6 +117,12 @@ export function FreeBoard() {
       <TopBar title={t('freeBoard')} up={upFrom} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex flex-col gap-3">
+          {entry && (
+            <section aria-labelledby="entry-name" className="flex flex-col gap-1 rounded-card bg-card p-3 shadow-card">
+              <h2 id="entry-name" className="text-lg font-black">{entry.name}</h2>
+              <p className="text-ink-soft">{tx(entry.note)}</p>
+            </section>
+          )}
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pick.from ? { right: pick.from } : {}}
