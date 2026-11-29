@@ -50,6 +50,7 @@ function tidy(l: BoardLook): BoardLook {
     ...(l.box && l.mate ? { mate: true } : {}),
     ...(l.box && l.plan ? { plan: true } : {}),
     ...(l.box && l.dtm ? { dtm: true } : {}),
+    ...(l.box && l.dtme ? { dtme: true } : {}),
     ...(l.diamond ? { diamond: true } : {}),
     ...(l.engine ? { engine: true } : {}),
   };

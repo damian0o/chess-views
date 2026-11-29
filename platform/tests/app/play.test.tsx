@@ -301,8 +301,17 @@ describe('better move hints', () => {
     expect(document.querySelector('[data-gain="e4"]')?.textContent).toContain('⚠');
     expect(document.querySelector('[data-gain="h4"]')?.textContent).not.toContain('⚠');
   });
-  test('Mat za: each dot asks the engine and says M3', async () => {
-    await open({ fen: R, box: '1', gain: '1', dtm: '1' }, [], matedIn2);
+  test('Mat za (tablice): exact mate in N on every dot, from the app\'s own table', async () => {
+    await open({ fen: R, box: '1', gain: '1', dtm: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('a4');
+    // From the table: Re4 shrinks the box most but mates later than the best rook moves.
+    await waitFor(() => expect(document.querySelector('[data-gain="e4"]')?.textContent).toMatch(/^M\d+⚠$/), { timeout: 5000 });
+    const n = (sq: string) => Number(document.querySelector(`[data-gain="${sq}"]`)!.textContent!.match(/\d+/)![0]);
+    expect(n('e4')).toBeGreaterThanOrEqual(14);
+  });
+  test('Mat za (silnik): each dot asks the engine and says M3', async () => {
+    await open({ fen: R, box: '1', gain: '1', dtme: '1' }, [], matedIn2);
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('a4');
     await waitFor(() => expect(document.querySelector('[data-gain="h4"]')?.textContent).toBe('M3'));

@@ -30,6 +30,8 @@ import { loadGame } from '@core/chess/rules';
 import { boxGains, kingStepsToHelp, mateMoves, planOf, type BoxGain } from '@core/boxhints';
 import { usePlanLine } from '../board/usePlan';
 import { useMateCounts } from '../board/useMateCounts';
+import { useTable } from '../board/useTable';
+import { heavyOf, tablesMateAfter } from '@core/tablebase';
 import type { DotGain } from '../board/layers/Picked';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
@@ -145,9 +147,13 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const planFen = planBase && planBox && !play.thinking && !(play.game && playEnd(play.game)) && planBase.split(' ')[1] !== planBox.color ? planBase : null;
   const planLine = usePlanLine(planFen);
   // Mate in N for each move of the picked piece (Mat za), also a hook, so here.
-  const dtmFen = session?.look.dtm && pick.from && !play.thinking ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) ?? null : null;
+  const dtmFen = session?.look.dtme && pick.from && !play.thinking ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) ?? null : null;
   const dtmTos = dtmFen && pick.from ? loadGame({ kind: 'fen', fen: dtmFen }).legalMoves(dtmFen).filter((m) => m.from === pick.from).map((m) => m.to as Square) : [];
   const mateCounts = useMateCounts(dtmFen, pick.from ?? null, dtmTos);
+  // Mat za (tablice): the app's own table for king and queen or rook against king.
+  const tbFen = session?.look.dtm ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) ?? null : null;
+  const tbPiece = tbFen ? heavyOf(tbFen) : null;
+  const tbReady = useTable(tbPiece);
 
   if (!session) return null;
   const entry = session.entry ? library.find((e) => e.id === session.entry!.id) : undefined;
@@ -171,7 +177,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // While playing, the box line says how much the box changed since the child's previous turn.
   const before = play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
-  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate', plan: 'hintPlan', dtm: 'hintDtm' };
+  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate', plan: 'hintPlan', dtm: 'hintDtm', dtme: 'hintDtmEngine' };
   const boxLine = session.look.box
     ? (
       <div className="flex flex-wrap items-center gap-2">
@@ -203,7 +209,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const dotGain = (g: BoxGain, stale: boolean, mate: boolean, dtm: boolean): DotGain => {
     if (mate && g.mate) return { text: t('gainMate'), tone: 'good' };
     if (stale && g.warn === 'stalemate') return { text: t('gainStale'), tone: 'danger' };
-    const n = mateCounts[g.to];
+    const tb = session.look.dtm && pickFen && pick.from
+      ? (!tbPiece ? null : !tbReady ? undefined : tablesMateAfter(pickFen, `${pick.from}${g.to}`))
+      : undefined;
+    const n = session.look.dtm ? tb : mateCounts[g.to];
     const base = dtm ? (n === undefined ? '…' : n === null ? '–' : `M${n}`) : g.delta < 0 ? `−${-g.delta}` : g.delta > 0 ? `+${g.delta}` : '0';
     // ⚠: the lone king can attack the piece next move.
     const text = g.threat ? `${base}⚠` : base;
@@ -215,7 +224,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     ? {
       from: pick.from,
       to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square),
-      ...(session.look.gain || session.look.dtm ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate, !!session.look.dtm)])) } : {}),
+      ...(session.look.gain || session.look.dtm || session.look.dtme ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate, !!(session.look.dtm || session.look.dtme))])) } : {}),
     }
     : undefined;
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);

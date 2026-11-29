@@ -101,3 +101,16 @@ test('the rook board: ⚠ on Re4 and how many moves the king needs to help', asy
   await expect(page.locator('[data-gain="e4"]')).toContainText('⚠');
   await page.screenshot({ path: test.info().outputPath('rook.png') });
 });
+
+test('Mat za: tablice on the rook board: Re4 shrinks the box most but mates in 16, the king steps in 14', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto(`./#/board?fen=${encodeURIComponent('8/8/8/2k5/R7/8/8/4K3 w - - 0 1')}&box=1&dtm=1`);
+  await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
+  await page.getByRole('gridcell', { name: /^a4\b/ }).click();
+  await expect(page.locator('[data-gain="e4"]')).toHaveText('M16⚠', { timeout: 15000 });
+  await expect(page.locator('[data-gain="h4"]')).toHaveText('M15');
+  await page.screenshot({ path: test.info().outputPath('rook-rook.png') });
+  await page.getByRole('gridcell', { name: /^e1\b/ }).click();
+  await expect(page.locator('[data-gain="d2"]')).toHaveText('M14');
+  await page.screenshot({ path: test.info().outputPath('rook-king.png') });
+});
