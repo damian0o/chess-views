@@ -283,3 +283,32 @@ describe('Plan: the engine\'s next moves on the board', () => {
     expect(screen.getByText(/^(Teraz hetman: zmniejsz pudełko\.|Hetman trzyma pudełko: teraz idź królem\.)$/)).toBeTruthy();
   });
 });
+
+describe('better move hints', () => {
+  const R = '8/8/8/2k5/R7/8/8/4K3 w - - 0 1';
+  /** An engine that says the side to move is mated in 2, whatever it is given. */
+  const matedIn2 = (): WorkerLike => {
+    const w: WorkerLike = { onmessage: null, onerror: null, postMessage(cmd: string) {
+      const out = cmd === 'uci' ? ['uciok'] : cmd === 'isready' ? ['readyok'] : cmd.startsWith('go') ? ['info depth 12 multipv 1 score mate -2 pv a1a2', 'bestmove a1a2'] : [];
+      for (const l of out) setTimeout(() => w.onmessage?.({ data: l }), 0);
+    }, terminate() {} };
+    return w;
+  };
+  test('⚠ on a dot whose piece the lone king can attack next move', async () => {
+    await open({ fen: R, box: '1', gain: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('a4');
+    expect(document.querySelector('[data-gain="e4"]')?.textContent).toContain('⚠');
+    expect(document.querySelector('[data-gain="h4"]')?.textContent).not.toContain('⚠');
+  });
+  test('Mat za: each dot asks the engine and says M3', async () => {
+    await open({ fen: R, box: '1', gain: '1', dtm: '1' }, [], matedIn2);
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('a4');
+    await waitFor(() => expect(document.querySelector('[data-gain="h4"]')?.textContent).toBe('M3'));
+  });
+  test('Twój król says how many moves the king needs to help', async () => {
+    await open({ fen: R, box: '1', opp: '1' });
+    expect(screen.getByText('Biały król potrzebuje 2 ruchów, żeby pomóc.')).toBeTruthy();
+  });
+});

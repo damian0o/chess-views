@@ -122,7 +122,7 @@ export function createAppStore(deps: StoreDeps) {
       openPosition(id, params) {
         // A library entry by id (#/position/<id>, or an old #pos link), in its own look unless the link names one.
         const entry = deps.library[get().player?.locale ?? 'pl']?.find((e) => e.id === id);
-        const named = ['view', 'pieces', 'moves', 'strategy', 'box', 'push', 'gain', 'opp', 'stale', 'mate', 'plan', 'diamond', 'engine'].some((k) => params.has(k));
+        const named = ['view', 'pieces', 'moves', 'strategy', 'box', 'push', 'gain', 'opp', 'stale', 'mate', 'plan', 'dtm', 'diamond', 'engine'].some((k) => params.has(k));
         const own = entry?.look ?? PLAIN;
         const look = named ? lookFromParams(params) : own;
         const solve = !!entry?.tags.includes('problem') || params.get('solve') === '1';

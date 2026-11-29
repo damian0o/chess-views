@@ -13,7 +13,11 @@ export type BoxPush = {
   /** The nearest box square on that edge; null when the king is on it already. */
   to: Square | null;
 };
-export type BoxGain = { to: Square; size: number; delta: number; mate?: true; warn?: 'hanging' | 'stalemate' };
+export type BoxGain = {
+  to: Square; size: number; delta: number; mate?: true; warn?: 'hanging' | 'stalemate';
+  /** After the move the lone king can attack the moved piece next move, and nothing defends it. */
+  threat?: true;
+};
 
 type RC = [number, number];
 const rc = (sq: Square): RC => [8 - Number(sq[1]), sq.charCodeAt(0) - 97];
@@ -93,7 +97,8 @@ export function boxGains(fen: Fen, from: Square): BoxGain[] {
     const next = kingBox(boardFromFen(after.fen));
     const size = after.status === 'mate' ? 0 : next?.cells.length ?? 0;
     const warn = after.status === 'stalemate' ? 'stalemate' as const : next?.hanging.includes(m.to as Square) ? 'hanging' as const : undefined;
-    return { to: m.to as Square, size, delta: size - before, ...(after.status === 'mate' ? { mate: true as const } : {}), ...(warn ? { warn } : {}) };
+    const threat = !warn && piece.type !== 'k' && after.status !== 'mate' && threatened(after.fen, m.to as Square);
+    return { to: m.to as Square, size, delta: size - before, ...(after.status === 'mate' ? { mate: true as const } : {}), ...(warn ? { warn } : {}), ...(threat ? { threat: true as const } : {}) };
   });
 }
 
@@ -140,4 +145,51 @@ export function planOf(fen: Fen, pv: readonly string[], max = 3): Plan {
   let kingRun = 0;
   while (kingRun < steps.length && steps[kingRun]!.piece === 'k') kingRun++;
   return { steps, first: steps[0]?.piece ?? null, kingRun, holder };
+}
+
+/** Whether the lone king (to move in `fen`) can step next to the piece on `sq` while nothing defends it. */
+function threatened(fen: Fen, sq: Square): boolean {
+  return loadGame({ kind: 'fen', fen }).legalMoves(fen).some((m) => {
+    const next = playMove(fen, `${m.from}${m.to}`);
+    if (!next || m.to === sq) return false;
+    return kingBox(boardFromFen(next.fen))?.hanging.includes(sq) ?? false;
+  });
+}
+
+/**
+ * King steps from the boxing king to the nearest square two steps from the lone king that does not grow the box,
+ * keeping off squares next to the lone king and off other pieces. Null when there is no such square or no way.
+ */
+export function kingStepsToHelp(fen: Fen): number | null {
+  const board = boardFromFen(fen);
+  const box = kingBox(board);
+  if (!box?.guard) return null;
+  const lone = rc(box.king), start = rc(box.guard.king);
+  const size = box.cells.length;
+  const free = ([r, c]: RC) => r >= 0 && r < 8 && c >= 0 && c < 8 && kdist([r, c], lone) > 1 && (!board[r]![c] || (r === start[0] && c === start[1]));
+  const goal = ([r, c]: RC) => {
+    if (kdist([r, c], lone) !== 2) return false;
+    const moved = board.map((row) => row.slice());
+    moved[r]![c] = moved[start[0]]![start[1]]!;
+    if (r !== start[0] || c !== start[1]) moved[start[0]]![start[1]] = null;
+    const b = kingBox(moved);
+    return !!b && b.cells.length <= size && b.cells.length > 1;
+  };
+  const seen = new Set<string>([String(start)]);
+  let layer: RC[] = [start];
+  for (let d = 0; layer.length && d < 16; d++) {
+    if (layer.some(goal)) return d;
+    const next: RC[] = [];
+    for (const [r, c] of layer) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const n: RC = [r + dr, c + dc];
+      if ((dr || dc) && free(n) && !seen.has(String(n))) { seen.add(String(n)); next.push(n); }
+    }
+    layer = next;
+  }
+  return null;
+}
+
+/** Mate in N for the move just played, from the engine's score of the position after it (the lone king's side to move). */
+export function mateIn(score: { cp: number } | { mate: number }): number | null {
+  return 'mate' in score && score.mate <= 0 ? -score.mate + 1 : null;
 }

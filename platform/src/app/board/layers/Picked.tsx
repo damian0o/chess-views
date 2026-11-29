@@ -4,8 +4,8 @@ type XY = (sq: Square) => [number, number];
 
 /** The picked piece: a thick ring with a white halo, and a dot on every square it can go to. Drawn above everything. */
 /** A dot's label: how much the box changes (−8), Mat, or Pat; red when the move is a danger, green for mate. */
-export type DotGain = { text: string; tone?: 'danger' | 'good' };
-const TONE = { danger: '#dc2626', good: 'var(--board-good)' } as const;
+export type DotGain = { text: string; tone?: 'danger' | 'warn' | 'good' };
+const TONE = { danger: '#dc2626', warn: '#c2410c', good: 'var(--board-good)' } as const;
 
 export function Picked({ from, to, gains, xy }: { from: Square; to: Square[]; gains?: Partial<Record<Square, DotGain>>; xy: XY }) {
   const [cx, cy] = xy(from);
