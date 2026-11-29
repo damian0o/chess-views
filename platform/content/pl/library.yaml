@@ -47,11 +47,11 @@ back-rank:
 queen-mate:
   name: Mat hetmanem
   note: "Król i hetman przeciw królowi. Zmniejszaj pudełko hetmanem, podchodź
-    swoim królem i nigdy nie zabieraj ostatniego pola: to byłby pat."
+    swoim królem i nigdy nie zabieraj ostatniego pola: to byłby pat. Zagraj z komputerem i patrz, jak pudełko maleje."
 rook-mate:
   name: Mat wieżą
   note: "Król i wieża przeciw królowi. Odetnij króla wieżą, potem zepchnij go
-    do brzegu swoim królem."
+    do brzegu swoim królem. Zagraj z komputerem i patrz, jak pudełko maleje."
 king-in-front:
   name: Król przed swoim pionkiem
   note: "Biały król stoi dwa pola przed swoim pionkiem, więc białe wygrywają,

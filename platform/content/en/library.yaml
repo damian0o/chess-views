@@ -46,11 +46,11 @@ back-rank:
 queen-mate:
   name: Queen mate
   note: "King and queen against king. Shrink the box with the queen, walk your
-    king up, and never take the last square away: that is stalemate."
+    king up, and never take the last square away: that is stalemate. Play the computer and watch the box shrink."
 rook-mate:
   name: Rook mate
-  note: King and rook against king. Cut the king off with the rook, then push it
-    to the edge with your own king.
+  note: "King and rook against king. Cut the king off with the rook, then push it
+    to the edge with your own king. Play the computer and watch the box shrink."
 king-in-front:
   name: King in front of its pawn
   note: The white king stands two squares ahead of its pawn, so White wins whoever
