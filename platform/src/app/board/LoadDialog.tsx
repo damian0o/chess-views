@@ -3,6 +3,7 @@ import { Dialog, DialogTrigger, Heading, Label, Modal, ModalOverlay, TextArea, T
 import { useApp } from '../appStore';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
+import { POPUP_BOX, POPUP_OVERLAY } from '../ui/popup';
 import type { MessageKey } from '@core/i18n/index';
 
 /**
@@ -19,8 +20,8 @@ export function LoadDialog() {
   return (
     <DialogTrigger onOpenChange={(open) => { if (open) { setError(null); } }}>
       <Button tone="secondary">{t('load')}</Button>
-      <ModalOverlay isDismissable className="fixed top-0 left-0 z-50 flex h-(--visual-viewport-height) w-full items-start justify-center bg-ink/30 p-4 sm:items-center">
-        <Modal className="max-h-full w-full max-w-lg overflow-y-auto rounded-card bg-card p-5 shadow-card">
+      <ModalOverlay isDismissable className={POPUP_OVERLAY}>
+        <Modal className={`w-full max-w-lg ${POPUP_BOX}`}>
           <Dialog className="flex flex-col gap-3 outline-none">
             {({ close }) => (
               <>

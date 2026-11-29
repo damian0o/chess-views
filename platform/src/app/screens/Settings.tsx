@@ -5,6 +5,7 @@ import type { AgeBand, Locale, Profile } from '@core/types';
 import { useApp } from '../appStore';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
+import { POPUP_BOX, POPUP_OVERLAY } from '../ui/popup';
 import { Choice } from '../ui/Choice';
 import { Toggle } from '../ui/Toggle';
 import { lookForAge, showsSquareNames } from '@core/storage/index';
@@ -63,8 +64,8 @@ export function Settings() {
         </div>
         <p className="text-sm text-ink-soft">{t('pieceArt')}</p>
       </main>
-      <ModalOverlay isOpen={confirm} onOpenChange={setConfirm} isDismissable className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
-        <Modal className="w-full max-w-sm rounded-card bg-card p-5 shadow-card">
+      <ModalOverlay isOpen={confirm} onOpenChange={setConfirm} isDismissable className={POPUP_OVERLAY}>
+        <Modal className={`w-full max-w-sm ${POPUP_BOX}`}>
           <Dialog role="alertdialog" className="flex flex-col gap-4 outline-none">
             <Heading slot="title" className="text-xl font-black">{t('removePlayer')}</Heading>
             <p>{t('removeConfirm', { name: player.name ?? '?' })}</p>

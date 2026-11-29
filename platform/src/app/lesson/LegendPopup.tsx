@@ -3,6 +3,7 @@ import { OPTIONS } from '@core/look';
 import type { OptionId } from '@core/types';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
+import { POPUP_BOX, POPUP_OVERLAY } from '../ui/popup';
 
 /** "Co widzę?": what each option that is on means, in a popup. The pieces sentence only when nothing else is on. */
 export function LegendPopup({ on }: { on: readonly OptionId[] }) {
@@ -12,8 +13,8 @@ export function LegendPopup({ on }: { on: readonly OptionId[] }) {
   return (
     <DialogTrigger>
       <Button tone="quiet" aria-label={t('legend')}>ⓘ</Button>
-      <ModalOverlay isDismissable className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-4 sm:items-center">
-        <Modal className="w-full max-w-md rounded-card bg-card p-5 shadow-card">
+      <ModalOverlay isDismissable className={POPUP_OVERLAY}>
+        <Modal className={`w-full max-w-md ${POPUP_BOX}`}>
           <Dialog className="flex flex-col gap-3 outline-none">
             {({ close }) => (
               <>
