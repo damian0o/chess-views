@@ -17,6 +17,7 @@ test('Kredki: squares are coloured in crayon, pieces and square names stay sharp
 test('Kredki: the print sheet prints without paper lines or handwriting colour', async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.goto('./#/board');
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('button', { name: 'Drukuj' }).click();
   await expect(page.getByTestId('print-sheet')).toBeVisible();
   await page.emulateMedia({ media: 'print' });
@@ -72,6 +73,7 @@ test('Kredki: headings keep their own sizes', async ({ page }) => {
   await expect(page.locator('header h1')).toBeVisible();
   expect(await page.evaluate(style('header h1', 'fontSize'))).toBe('20px');   // TopBar: text-xl
   await page.goto('./#/board');
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('button', { name: 'Drukuj' }).click();
   await expect(page.getByTestId('print-sheet')).toBeVisible();
   expect(await page.evaluate(style('#print-sheet h1', 'fontSize'))).toBe('24px');   // text-2xl

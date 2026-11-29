@@ -14,9 +14,11 @@ test('the Opera game: step to the end, mate, flip, letters, every view draws', a
   await openPicker(page);
   await page.locator('[data-option="flip"]').click();
   await expect(page.getByRole('gridcell').first()).toHaveAttribute('aria-label', /^h1/);
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('switch', { name: 'Litery do druku' }).click({ force: true });
-  await expect(page.getByRole('img', { name: /biał|czarn/ })).toHaveCount(0);
+  await expect(page.locator('[data-board]').getByRole('img', { name: /biał|czarn/ })).toHaveCount(0);
   await page.getByRole('switch', { name: 'Litery do druku' }).click({ force: true });
+  await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();
   for (const id of ['territory', 'reach', 'roads', 'kings', 'knight', 'diamond', 'blocks', 'hidden', 'pieces']) {
     await page.locator(`[data-option="${id}"]`).click();
     await expect(page.getByRole('grid')).toBeVisible();
@@ -29,6 +31,7 @@ test('lichess: a game link loads through the export URL', async ({ page }) => {
   await page.route('https://lichess.org/game/export/**', (r) => r.fulfill({ status: 200, contentType: 'application/x-chess-pgn', body: OPERA }));
   await addPlayer(page, 'Ola');
   await page.goto('./#/board');
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('button', { name: 'Wczytaj' }).click();
   await page.getByRole('textbox', { name: /Wklej/ }).fill('https://lichess.org/AbCd1234');
   await page.getByRole('dialog').getByRole('button', { name: 'Wczytaj' }).click();
@@ -42,6 +45,7 @@ test('the free board fits a phone', async ({ page }, info) => {
   await page.goto(`./#/board?${q({ pgn: OPERA })}`);
   await expect(page.getByRole('grid')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('button', { name: 'Wczytaj' }).click();
   const box = await page.getByRole('dialog').boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(390);
@@ -65,6 +69,7 @@ test('phone: the Wczytaj box and button stay above where the keyboard opens', as
   test.skip(info.project.name !== 'phone', 'phone only');
   await addPlayer(page, 'Ola');
   await page.goto('./#/board');
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('button', { name: 'Wczytaj' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox').click();

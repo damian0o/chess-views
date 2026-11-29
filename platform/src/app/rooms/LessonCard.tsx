@@ -13,12 +13,15 @@ export function LessonCard({ lesson: l, index, board }: { lesson: Lesson; index:
   const [, navigate] = useLocation();
   const p = useApp((s) => s.player)?.progress[l.id];
   const at = p ? l.steps.findIndex((s) => s.id === p.reachedStep) + 1 : 0;
-  const status = p?.done ? `${t('finished')} ✓` : p && at > 0 ? t('stepOf', { n: at, total: l.steps.length }) : '';
+  const status = !p?.done && p && at > 0 ? t('stepOf', { n: at, total: l.steps.length }) : '';
   const href = board ? entryHref(board) : null;
   return (
-    <article aria-label={l.title} className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
+    <article aria-label={l.title} className="relative flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
+      {/* Finished: a tick in the corner, seen at a glance. */}
+      {p?.done && <span data-done role="img" aria-label={t('finished')}
+        className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-good text-2xl font-black text-good-ink shadow-card">✓</span>}
       <div className={`h-2 w-16 rounded-full ${COLOURS[index % COLOURS.length]}`} aria-hidden="true" />
-      <h3 className="text-lg font-black">{l.title}</h3>
+      <h3 className="pr-12 text-lg font-black">{l.title}</h3>
       <p className="text-ink-soft">{tx(l.about)}</p>
       {status && <p className="font-bold text-good">{status}</p>}
       <div className="mt-auto flex flex-wrap gap-2">

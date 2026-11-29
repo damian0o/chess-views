@@ -10,12 +10,12 @@ test('every lesson can be walked to the end and shows as finished', async ({ pag
   for (const id of LESSONS) await walkLesson(page, id);
   // Lessons live in their rooms now: two pattern lessons and four game lessons, all finished.
   await page.goto('./#/room/patterns');
-  await expect(page.getByText(/Ukończone ✓/)).toHaveCount(2);
+  await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(2);
   await page.goto('./#/room/games');
-  await expect(page.getByText(/Ukończone ✓/)).toHaveCount(4);
+  await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(4);
   // The queen mate lesson in Końcówki shows as finished too.
   await page.goto('./#/room/endgames');
-  await expect(page.getByText(/Ukończone ✓/)).toHaveCount(1);
+  await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(1);
 });
 
 // Review Focus 4

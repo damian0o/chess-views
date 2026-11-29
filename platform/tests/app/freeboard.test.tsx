@@ -42,7 +42,7 @@ describe('free board', () => {
   test('Load: a bad FEN shows its message and keeps the position', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/board?${q({ fen: SCHOLAR })}` });
-    fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'nonsense w - - 0 1' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Wczytaj' }));
@@ -53,7 +53,7 @@ describe('free board', () => {
     const fetch = vi.fn(async () => new Response(OPERA, { status: 200 }));
     const store = await withPlayer({ fetch: fetch as unknown as typeof globalThis.fetch });
     mount(<AppRoutes />, { store, path: '/board' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'https://lichess.org/AbCd1234' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Wczytaj' }));
@@ -64,7 +64,7 @@ describe('free board', () => {
     const fetch = vi.fn(async () => new Response('', { status: 404 }));
     const store = await withPlayer({ fetch: fetch as unknown as typeof globalThis.fetch });
     mount(<AppRoutes />, { store, path: '/board' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'lichess.org/AbCd1234' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Wczytaj' }));
@@ -73,7 +73,7 @@ describe('free board', () => {
   test('letters for paper draws letters instead of images', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/board' });
-    fireEvent.click(await screen.findByRole('switch', { name: 'Litery do druku' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('switch', { name: 'Litery do druku' }));
     await waitFor(() => expect(store.getState().player?.pieceStyle).toBe('letters'));
     expect(screen.queryAllByRole('img', { name: /biał|czarn/ })).toHaveLength(0);
     expect(document.querySelector('[data-square="e1"] span:not([data-square-name])')?.textContent).toBe('K');
@@ -89,7 +89,7 @@ describe('free board', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/board' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Kopiuj link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('button', { name: 'Kopiuj link' }));
     await waitFor(() => expect(write).toHaveBeenCalled());
     expect(String((write.mock.calls[0] as unknown[])[0])).toMatch(/#\/board/);
   });

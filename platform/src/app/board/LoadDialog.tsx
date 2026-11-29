@@ -13,14 +13,24 @@ import type { MessageKey } from '@core/i18n/index';
  */
 export function LoadDialog() {
   const t = useT();
+  return (
+    <DialogTrigger>
+      <Button tone="secondary">{t('load')}</Button>
+      <LoadModal />
+    </DialogTrigger>
+  );
+}
+
+/** The dialog itself: inside a DialogTrigger, or opened from elsewhere with `isOpen` (the board's ⋯ menu). */
+export function LoadModal({ isOpen, onOpenChange }: { isOpen?: boolean; onOpenChange?: (open: boolean) => void } = {}) {
+  const t = useT();
   const load = useApp((s) => s.loadBoardText);
   const [text, setText] = useState('');
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const controlled = isOpen !== undefined ? { isOpen, onOpenChange: (o: boolean) => { if (o) setError(null); onOpenChange?.(o); } } : {};
   return (
-    <DialogTrigger onOpenChange={(open) => { if (open) { setError(null); } }}>
-      <Button tone="secondary">{t('load')}</Button>
-      <ModalOverlay isDismissable className={POPUP_OVERLAY}>
+      <ModalOverlay isDismissable className={POPUP_OVERLAY} {...controlled}>
         <Modal className={`w-full max-w-lg ${POPUP_BOX}`}>
           <Dialog className="flex flex-col gap-3 outline-none">
             {({ close }) => (
@@ -45,6 +55,5 @@ export function LoadDialog() {
           </Dialog>
         </Modal>
       </ModalOverlay>
-    </DialogTrigger>
   );
 }

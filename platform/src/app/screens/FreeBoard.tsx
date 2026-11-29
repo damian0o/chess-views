@@ -7,7 +7,7 @@ import { useApp, useAppStore } from '../appStore';
 import { useT, useText } from '../i18n';
 import { Board } from '../board/Board';
 import { MoveStrip } from '../board/MoveStrip';
-import { LoadDialog } from '../board/LoadDialog';
+import { BoardMenu } from '../board/BoardMenu';
 import { LookPicker } from '../lesson/LookPicker';
 import { LegendPopup } from '../lesson/LegendPopup';
 import { TopBar } from '../ui/TopBar';
@@ -244,7 +244,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   return (
     <>
       <TopBar title={entry?.name ?? t('freeBoard')} up={upFrom}
-        extra={entry ? <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} /> : undefined} />
+        extra={<>
+          {entry && <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} />}
+          <BoardMenu onCopy={() => void copy()} onPrint={() => navigate('/print')} />
+        </>} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="relative">
@@ -306,12 +309,6 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           <div className="flex flex-wrap items-center gap-2">
             <LookPicker options={options} frozen={false} aside={<LegendPopup on={[session.look.pieces, ...optionsOf(session.look)]} />}
               onToggle={(id) => (id === 'names' ? void s.updatePlayer({ squareNames: !names }) : s.toggleOption(id))} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <LoadDialog />
-            <Button tone="quiet" onPress={() => void copy()}>{t('copyLink')}</Button>
-            <Button tone="quiet" onPress={() => navigate('/print')}>{t('print')}</Button>
-            <Toggle isSelected={player?.pieceStyle === 'letters'} onChange={(on) => void s.updatePlayer({ pieceStyle: on ? 'letters' : 'images' })}>{t('letters')}</Toggle>
           </div>
         </div>
       </main>

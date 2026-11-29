@@ -13,7 +13,7 @@ describe('Load dialog and the phone keyboard', () => {
     const store = makeStore();
     await store.getState().addPlayer({ name: 'Ola' });
     mount(<AppRoutes />, { store, path: '/board' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('button', { name: 'Wczytaj' }));
     const dialog = await screen.findByRole('dialog');
     const overlay = dialog.closest<HTMLElement>('[style*="--visual-viewport-height"]')!;
     const cls = overlay.className.split(/\s+/);

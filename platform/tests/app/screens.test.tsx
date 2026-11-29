@@ -41,7 +41,7 @@ describe('Home', () => {
     await store.getState().openLesson('scholars-mate', 's07-blocks'); store.getState().leave();
     mount(<AppRoutes />, { store, path: '/room/games' });
     const legal = await screen.findByRole('article', { name: /Mat Legala/ });
-    expect(within(legal).getByText(/Ukończone/)).toBeTruthy();
+    expect(within(legal).getByRole('img', { name: 'Ukończone' })).toBeTruthy();   // a tick in the corner, not a line of text
     cleanup();
     mount(<AppRoutes />, { store, path: '/room/patterns' });
     const scholar = await screen.findByRole('article', { name: /Mat szkolny/ });

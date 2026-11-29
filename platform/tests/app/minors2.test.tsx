@@ -38,6 +38,8 @@ describe('switches show keyboard focus', () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/board?${q({ fen: KINGLESS, view: 'engine' })}` });
     for (const name of ['Zgadnij ruch', 'Litery do druku']) {
+      // Litery do druku lives in the board's menu.
+      if (name === 'Litery do druku') fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' }));
       const track = (await screen.findByRole('switch', { name })).closest('label')!.querySelector('span.rounded-full')!;
       expect(track.className).toMatch(/group-data-\[focus-visible\]:outline/);
     }
@@ -89,7 +91,7 @@ describe('Load', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('blocked')) } });
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/board?${q({ fen: KINGLESS })}` });
-    fireEvent.click(await screen.findByRole('button', { name: 'Kopiuj link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('button', { name: 'Kopiuj link' }));
     await waitFor(() => expect(store.getState().toast).toBe('Nie udało się skopiować — skopiuj adres z paska'));
   });
 });

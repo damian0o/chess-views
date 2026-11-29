@@ -18,6 +18,7 @@ test('open a room from home, search its positions and open one in the free board
 test('the print sheet fits one A4 page and nothing else prints', async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.goto('./#/board');
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
   await page.getByRole('button', { name: 'Drukuj' }).click();
   await expect(page.getByTestId('print-sheet')).toBeVisible();
   await page.emulateMedia({ media: 'print' });
