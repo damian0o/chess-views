@@ -141,6 +141,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const sessionView = sessionScene(session);
   const scene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
   const names = !!player && showsSquareNames(player);
+  const boxLine = session.look.box
+    ? <p data-box-count className="font-black">{scene.data.box ? t('boxCount', { count: scene.data.box.cells.length }) : t('boxNone')}</p>
+    : null;
+  const canPlay = !!fen && judgeable(fen as Fen);
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();
   const copy = async () => {
@@ -158,9 +162,16 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pick.from ? { right: pick.from } : {}}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
-          {session.look.strategy === 'box' && <p data-box-count className="text-center font-bold">{scene.data.box ? t('boxCount', { count: scene.data.box.cells.length }) : t('boxNone')}</p>}
-          {playing ? <PlayPanel play={play} hint={playHint} />
-            : fen && judgeable(fen as Fen) && <Button onPress={() => { resetGuess(); setPlayHint(null); play.start(fen as Fen); }}>{t('playStart')}</Button>}
+          {(boxLine || playing || canPlay) && (
+            // Right under the board, so nothing needs scrolling: the box count and the game's controls.
+            <div data-under-board className="flex flex-col gap-2">
+              {playing ? <PlayPanel play={play} hint={playHint} extra={boxLine} />
+                : <div className="flex flex-wrap items-center justify-between gap-2">
+                    {boxLine}
+                    {canPlay && <Button onPress={() => { resetGuess(); setPlayHint(null); play.start(fen as Fen); }}>{t('playStart')}</Button>}
+                  </div>}
+            </div>
+          )}
           {!playing && (!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={(scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b'} onRetry={retry} />}
           {engineOn && !playing && (
             <div className="flex flex-col gap-2 rounded-card bg-card p-3 shadow-card">

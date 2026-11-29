@@ -77,6 +77,7 @@ export function sessionParams(s: Session): URLSearchParams {
   if (s.look.pieces !== 'pieces') p.set('pieces', s.look.pieces);
   if (s.look.moves) p.set('moves', s.look.moves);
   if (s.look.strategy) p.set('strategy', s.look.strategy);
+  if (s.look.box) p.set('box', '1');
   if (s.look.diamond) p.set('diamond', '1');
   if (s.look.engine) p.set('engine', '1');
   if (s.flip) p.set('flip', '1');
@@ -117,7 +118,7 @@ export function sessionFromParams(p: URLSearchParams): Session | SessionError | 
   return null;
 }
 
-const isPlain = (l: BoardLook): boolean => l.pieces === 'pieces' && !l.moves && !l.strategy && !l.diamond && !l.engine;
+const isPlain = (l: BoardLook): boolean => l.pieces === 'pieces' && !l.moves && !l.strategy && !l.box && !l.diamond && !l.engine;
 
 const oneOf = <T extends string>(list: readonly T[], v: string | null): T | undefined => (v !== null && (list as readonly string[]).includes(v) ? v as T : undefined);
 
@@ -130,6 +131,8 @@ export function lookFromParams(p: URLSearchParams): BoardLook {
   if (pieces) look = turnOn(look, pieces);
   if (moves) look = turnOn(look, moves);
   if (strategy) look = turnOn(look, strategy);
+  // The box was a strategy drawing at first: an old strategy=box link still opens it.
+  if (p.get('box') === '1' || p.get('strategy') === 'box') look = turnOn(look, 'box');
   if (p.get('engine') === '1') look = turnOn(look, 'engine');
   if (p.get('diamond') === '1') look = turnOn(look, 'diamond');
   return look;

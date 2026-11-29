@@ -1,6 +1,6 @@
 /**
  * The board look: what a board shows, in five groups. Bierki (how the pieces look, exactly one), Ruchy and
- * Strategia (at most one drawing each), Plansza (diamond, flip, square names) and Pomocnik (the engine).
+ * Strategia (at most one drawing each, plus the box, which goes with any), Plansza (diamond, flip, square names) and Pomocnik (the engine).
  * The switching rules live here, shared by the lesson run and the free board.
  */
 import { MOVES_DRAWINGS, OPTION_IDS, PIECES_MODES, STRATEGY_DRAWINGS, type BoardLook, type OptionId } from './types';
@@ -41,6 +41,7 @@ function tidy(l: BoardLook): BoardLook {
     pieces: l.pieces,
     ...(l.moves ? { moves: l.moves } : {}),
     ...(l.strategy ? { strategy: l.strategy } : {}),
+    ...(l.box ? { box: true } : {}),
     ...(l.diamond ? { diamond: true } : {}),
     ...(l.engine ? { engine: true } : {}),
   };
@@ -51,6 +52,7 @@ export function isOn(look: BoardLook, id: OptionId): boolean {
   if (isPiecesMode(id)) return look.pieces === id;
   if (isMoves(id)) return look.moves === id;
   if (isStrategy(id)) return look.strategy === id;
+  if (id === 'box') return !!look.box;
   if (id === 'diamond') return !!look.diamond;
   if (id === 'engine') return !!look.engine;
   return false;
@@ -61,7 +63,8 @@ export function turnOn(look: BoardLook, id: OptionId): BoardLook {
   if (isPiecesMode(id)) return tidy({ ...look, pieces: id });
   if (isMoves(id)) return look.diamond ? tidy(look) : tidy({ ...look, moves: id });
   if (isStrategy(id)) return look.diamond ? tidy(look) : tidy({ ...look, strategy: id });
-  if (id === 'diamond') return tidy({ ...look, diamond: true, moves: undefined, strategy: undefined });
+  if (id === 'box') return look.diamond ? tidy(look) : tidy({ ...look, box: true });
+  if (id === 'diamond') return tidy({ ...look, diamond: true, moves: undefined, strategy: undefined, box: undefined });
   if (id === 'engine') return tidy({ ...look, engine: true });
   return tidy(look);
 }
@@ -70,6 +73,7 @@ export function turnOn(look: BoardLook, id: OptionId): BoardLook {
 export function turnOff(look: BoardLook, id: OptionId): BoardLook {
   if (isMoves(id) && look.moves === id) return tidy({ ...look, moves: undefined });
   if (isStrategy(id) && look.strategy === id) return tidy({ ...look, strategy: undefined });
+  if (id === 'box') return tidy({ ...look, box: false });
   if (id === 'diamond') return tidy({ ...look, diamond: false });
   if (id === 'engine') return tidy({ ...look, engine: false });
   return tidy(look);
@@ -90,7 +94,7 @@ export function optionStates(look: BoardLook, extra: { flip: boolean; names: boo
     id,
     on: id === 'flip' ? extra.flip : id === 'names' ? extra.names : isOn(look, id),
     locked: !OPTIONS[id].always && !unlocked(id),
-    blocked: !!look.diamond && (isMoves(id) || isStrategy(id)),
+    blocked: !!look.diamond && (isMoves(id) || isStrategy(id) || id === 'box'),
   }));
 }
 

@@ -54,8 +54,8 @@ export function lookOf(text: string): BoardLook | string {
   for (const tok of tokens) {
     if (!(ADDS as string[]).includes(tok)) return `unknown option "${tok}"`;
     const group = OPTIONS[tok as OptionId].group;
-    if (seen.has(group)) return `two options from one group: "${seen.get(group)!}" and "${tok}"`;
-    seen.set(group, tok);
+    if (tok !== 'box' && seen.has(group)) return `two options from one group: "${seen.get(group)!}" and "${tok}"`;
+    if (tok !== 'box') seen.set(group, tok);
     if (look.diamond && group !== 'helper') return '"diamond" cannot be combined with drawings';
     look = turnOn(look, tok as OptionId);
   }

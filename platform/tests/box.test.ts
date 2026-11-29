@@ -31,8 +31,9 @@ describe('the lone king\'s box', () => {
     expect(box('4k3/8/8/8/8/8/8/4K3 w - - 0 1')).toBeNull();
     expect(box('4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1')).toBeNull();
   });
-  test('the box view is a strategy drawing a scene can name', () => {
-    expect(lookOf('board+box')).toEqual({ pieces: 'pieces', strategy: 'box' });
-    expect(analyse('8/8/8/3k4/8/8/8/R3K3 w - - 0 1' as Fen, { pieces: 'pieces', strategy: 'box' }).box?.cells).toHaveLength(48);
+  test('the box is a switch a scene can name next to a strategy drawing', () => {
+    expect(lookOf('board+box')).toEqual({ pieces: 'pieces', box: true });
+    expect(lookOf('board+kings+box')).toEqual({ pieces: 'pieces', strategy: 'kings', box: true });
+    expect(analyse('8/8/8/3k4/8/8/8/R3K3 w - - 0 1' as Fen, { pieces: 'pieces', strategy: 'kings', box: true }).box?.cells).toHaveLength(48);
   });
 });

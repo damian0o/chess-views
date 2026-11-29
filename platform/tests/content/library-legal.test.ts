@@ -13,7 +13,7 @@ describe('library positions', () => {
     const bad = LIBRARY.filter((e) => e.source.kind === 'fen' && !legal(e.source.fen)).map((e) => e.id);
     expect(bad).toEqual([]);
   });
-  test('the two mates open on the box', () => {
-    for (const id of ['queen-mate', 'rook-mate']) expect(LIBRARY.find((e) => e.id === id)?.look?.strategy).toBe('box');
+  test('the two mates open on the box and the king houses', () => {
+    for (const id of ['queen-mate', 'rook-mate']) expect(LIBRARY.find((e) => e.id === id)?.look).toEqual({ pieces: 'pieces', strategy: 'kings', box: true });
   });
 });

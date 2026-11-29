@@ -11,9 +11,9 @@ export { EMPTY_FLASH, SET_IDS, type FlashState, type SetId, type SetState, type 
 
 export const PIECES_MODES = ['pieces', 'blocks', 'hidden'] as const;
 export const MOVES_DRAWINGS = ['roads', 'reach', 'knight'] as const;
-export const STRATEGY_DRAWINGS = ['territory', 'kings', 'box'] as const;
+export const STRATEGY_DRAWINGS = ['territory', 'kings'] as const;
 /** Every button of the board look picker, in the picker's order. */
-export const OPTION_IDS = [...PIECES_MODES, ...MOVES_DRAWINGS, ...STRATEGY_DRAWINGS, 'diamond', 'flip', 'names', 'engine'] as const;
+export const OPTION_IDS = [...PIECES_MODES, ...MOVES_DRAWINGS, ...STRATEGY_DRAWINGS, 'box', 'diamond', 'flip', 'names', 'engine'] as const;
 export const AGE_BANDS = ['kids', 'teens', 'adults'] as const;   // 8–12, 12–16, adult
 export const EXPERIENCES = ['basic'] as const;                   // more levels later
 export const LOCALES = ['pl', 'en'] as const;                    // pl is the default
@@ -71,9 +71,11 @@ export const BoardLookSchema = z.object({
   pieces: z.enum(PIECES_MODES),
   moves: z.enum(MOVES_DRAWINGS).optional(),
   strategy: z.enum(STRATEGY_DRAWINGS).optional(),
+  /** The lone king's box: a switch of its own, so it goes with any strategy drawing. */
+  box: z.boolean().optional(),
   diamond: z.boolean().optional(),
   engine: z.boolean().optional(),
-}).refine((l) => !(l.diamond && (l.moves || l.strategy)), 'a drawing cannot be on the diamond');
+}).refine((l) => !(l.diamond && (l.moves || l.strategy || l.box)), 'a drawing cannot be on the diamond');
 export type BoardLook = z.infer<typeof BoardLookSchema>;
 
 export const SceneSchema = z.object({

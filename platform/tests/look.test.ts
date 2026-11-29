@@ -57,3 +57,17 @@ describe('board look rules', () => {
     expect(OPTIONS.roads.always).toBe(false);
   });
 });
+
+describe('the box is its own switch', () => {
+  test('the box goes with king houses, territory and a moves drawing', () => {
+    let l = turnOn(PLAIN, 'kings');
+    l = turnOn(l, 'box');
+    expect(l).toEqual({ pieces: 'pieces', strategy: 'kings', box: true });
+    expect(turnOn(l, 'territory')).toEqual({ pieces: 'pieces', strategy: 'territory', box: true });
+    expect(turnOff(l, 'box')).toEqual({ pieces: 'pieces', strategy: 'kings' });
+  });
+  test('the diamond clears the box', () => {
+    expect(turnOn({ pieces: 'pieces', box: true }, 'diamond')).toEqual({ pieces: 'pieces', diamond: true });
+    expect(turnOn({ pieces: 'pieces', diamond: true }, 'box')).toEqual({ pieces: 'pieces', diamond: true });
+  });
+});

@@ -53,7 +53,7 @@ export type LayerData = {
  */
 export function analyse(fen: Fen, look: BoardLook): LayerData {
   const board = boardFromFen(fen);
-  const want = new Set<string>([look.moves, look.strategy, look.pieces === 'blocks' ? 'shapes' : undefined, look.diamond ? 'diamond' : undefined].filter((x): x is string => !!x));
+  const want = new Set<string>([look.moves, look.strategy, look.pieces === 'blocks' ? 'shapes' : undefined, look.diamond ? 'diamond' : undefined, look.box ? 'box' : undefined].filter((x): x is string => !!x));
   const out: LayerData = {};
   if (want.has('territory')) {
     out.territory = territory(board);

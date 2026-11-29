@@ -85,7 +85,7 @@ describe('playing against the computer', () => {
     await open({ fen: QUEEN });
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('d1', 'd4');
-    fireEvent.click(screen.getByRole('button', { name: 'Zakończ grę' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zakończ' }));
     await act(() => new Promise((r) => setTimeout(r, 700)));
     expect(cell('d1').getAttribute('aria-label')).toBe('d1, biały hetman');
     expect(screen.queryByLabelText('Gra z komputerem')).toBeNull();
@@ -115,8 +115,19 @@ describe('playing against the computer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('d1');
     expect(cell('d1').getAttribute('data-tap')).toBe('right');
-    fireEvent.click(screen.getByRole('button', { name: 'Zakończ grę' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zakończ' }));
     expect(document.querySelector('[data-tap]')).toBeNull();
+  });
+  test('the game\'s controls sit in one row right under the board, with the box count', async () => {
+    await open({ fen: QUEEN, box: '1' });
+    const board = document.querySelector('[data-board]')!;
+    const start = screen.getByRole('button', { name: 'Zagraj z komputerem' });
+    expect(board.nextElementSibling?.contains(start)).toBe(true);
+    fireEvent.click(start);
+    const row = board.nextElementSibling!;
+    for (const name of ['Cofnij', 'Od nowa', 'Zakończ']) expect(row.contains(screen.getByRole('button', { name }))).toBe(true);
+    expect(row.contains(screen.getByRole('status'))).toBe(true);
+    expect(row.contains(document.querySelector('[data-box-count]'))).toBe(true);
   });
   test('a position with no move offers no game', async () => {
     await open({ fen: '8/8/8/8/8/4k3/4p3/4K3 w - - 0 1' });
@@ -125,20 +136,22 @@ describe('playing against the computer', () => {
 });
 
 describe('the box under the board', () => {
-  test('the box view marks the box and counts its squares', async () => {
+  test('an old strategy=box link marks the box, fences it and counts its squares', async () => {
     await open({ fen: ROOK, strategy: 'box' });
     expect(document.querySelectorAll('[data-box]')).toHaveLength(48);
+    // The fence: one edge per side of a box square that borders a square outside it or the board's edge.
+    expect(document.querySelectorAll('[data-fence]').length).toBe(32);
     expect(screen.getByText('Pudełko: 48 pól')).toBeTruthy();
   });
   test('the box shrinks as the game goes on', async () => {
-    await open({ fen: QUEEN, strategy: 'box' });
+    await open({ fen: QUEEN, box: '1', strategy: 'kings' });
     const start = document.querySelectorAll('[data-box]').length;
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('d1', 'd4');
     await waitFor(() => expect(document.querySelectorAll('[data-box]').length).toBeLessThan(start));
   });
   test('no lone king: the line says so', async () => {
-    await open({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', strategy: 'box' });
+    await open({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', box: '1' });
     expect(screen.getByText('Pudełko działa, gdy jedna strona ma samego króla.')).toBeTruthy();
   });
 });

@@ -9,5 +9,5 @@ export const TINT: Record<string, string> = {
   contested: 'after:bg-[color-mix(in_srgb,#eab308_55%,transparent)]',
 };
 
-/** The lone king's box: a green wash, so it reads as one area and not as anyone's territory. */
-export const BOX_TINT = 'after:bg-[color-mix(in_srgb,var(--board-good)_35%,transparent)]';
+/** The lone king's box: a bright green wash, so it reads as one area and not as anyone's territory. */
+export const BOX_TINT = 'after:bg-[color-mix(in_srgb,#22c55e_50%,transparent)]';

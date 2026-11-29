@@ -97,3 +97,12 @@ test('sessionFromParams: null without a position, errors for a bad one', () => {
   expect(sessionFromParams(new URLSearchParams('fen=nonsense'))).toMatchObject({ error: 'loadBadFen' });
   expect(sessionFromParams(new URLSearchParams('pgn=1.+e5'))).toMatchObject({ error: 'loadBadPgn' });
 });
+
+test('the box has its own link parameter, and the old strategy=box still opens it', async () => {
+  const { lookFromParams } = await import('@core/session');
+  expect(lookFromParams(new URLSearchParams('box=1&strategy=kings'))).toEqual({ pieces: 'pieces', strategy: 'kings', box: true });
+  expect(lookFromParams(new URLSearchParams('strategy=box'))).toEqual({ pieces: 'pieces', box: true });
+  const s = openSession('8/8/8/3k4/8/8/8/R3K3 w - - 0 1', { look: { pieces: 'pieces', strategy: 'kings', box: true } }) as Session;
+  expect(sessionParams(s).get('box')).toBe('1');
+  expect(sessionParams(s).get('strategy')).toBe('kings');
+});

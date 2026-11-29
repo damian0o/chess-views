@@ -74,3 +74,18 @@ test('phone: the Wczytaj box and button stay above where the keyboard opens', as
     expect(b.y + b.height).toBeLessThanOrEqual(844 - 400);
   }
 });
+
+// The user's report: the diamond showed only the squares with pieces; empty squares had no size.
+test('the diamond draws every square, empty ones too', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto('./#/board');
+  await openPicker(page);
+  await page.locator('[data-option="diamond"]').click();
+  await expect(page.locator('[data-diamond-row]')).toHaveCount(15);
+  const board = (await page.locator('[data-board]').boundingBox())!;
+  for (const sq of ['a8', 'e4', 'h1', 'e1']) {
+    const box = (await page.locator(`[data-square="${sq}"]`).boundingBox())!;
+    expect(box.width).toBeGreaterThan(board.width / 20);
+    expect(box.height).toBeGreaterThan(board.width / 20);
+  }
+});

@@ -12,6 +12,7 @@ import { useT } from '../i18n';
 import { PIECES } from './pieces';
 import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
+import { Fence } from './layers/Fence';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -46,7 +47,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
     return flip ? [7 - col + 0.5, 7 - row + 0.5] : [col + 0.5, row + 0.5];
   };
   const marks = look.strategy === 'territory' ? scene.data.territory?.mark : undefined;
-  const boxed = new Set<string>(look.strategy === 'box' ? scene.data.box?.cells ?? [] : []);
+  const boxed = new Set<string>(look.box ? scene.data.box?.cells ?? [] : []);
   const houses = look.strategy === 'kings' ? houseOf(scene.data.kings) : new Map<string, string>();
   const roads = look.moves === 'roads' ? scene.data.roads : undefined;
   const focus = new Set<string>(scene.focus);
@@ -116,14 +117,16 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
 
   const diamondRowsUi = diamond ? diamondRows(board).map((r, k) => (
     <div role="row" key={k} data-diamond-row className="flex justify-center" style={{ height: `${100 / 15}%` }}>
-      {r.map((d) => { const { row, col } = squareIndex(d.square); const i = order.indexOf(row), j = order.indexOf(col); return <div key={d.square} className="aspect-square h-full">{cell(row, col, i, j)}</div>; })}
+      {r.map((d) => { const { row, col } = squareIndex(d.square); const i = order.indexOf(row), j = order.indexOf(col); return <div key={d.square} className="grid aspect-square h-full">{cell(row, col, i, j)}</div>; })}
     </div>
   )) : null;
 
   return (
     <div data-board data-square-names={names ? 'true' : undefined} className={`relative mx-auto aspect-square w-full max-w-[min(92vw,34rem)] select-none overflow-hidden shadow-card ${names ? 'rounded-lg' : 'rounded-card'}`}>
       {diamond ? (
-        <div role="grid" aria-label={t('viewBoard')} className="flex h-full w-full flex-col">{diamondRowsUi}</div>
+        // Placed absolutely so its height is definite: the rows' percentage heights need it, or empty
+        // squares (with nothing inside to give them a size) collapse to nothing.
+        <div role="grid" aria-label={t('viewBoard')} className="absolute inset-0 flex flex-col">{diamondRowsUi}</div>
       ) : (
       <div role="grid" aria-label={t('viewBoard')} className="grid h-full w-full grid-cols-8 grid-rows-8">
         {order.map((row, i) => (
@@ -132,6 +135,11 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
           </div>
         ))}
       </div>
+      )}
+      {boxed.size > 0 && !diamond && (
+        <svg data-layer="box" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
+          <Fence cells={[...boxed] as Square[]} flip={flip} />
+        </svg>
       )}
       {overlay && !diamond && (
         <svg viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-30 h-full w-full" aria-hidden="true">{overlay}</svg>
