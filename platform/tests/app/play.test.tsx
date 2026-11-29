@@ -170,3 +170,22 @@ describe('the box under the board', () => {
     expect(screen.getByText('Pudełko działa, gdy jedna strona ma samego króla.')).toBeTruthy();
   });
 });
+
+describe('seeing the pick and the houses', () => {
+  test('a picked piece gets a ring on top of every drawing, and dots on the squares it can go to', async () => {
+    await open({ fen: QUEEN, box: '1', strategy: 'kings' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('e1');
+    expect(document.querySelector('[data-picked="e1"]')).not.toBeNull();
+    expect([...document.querySelectorAll('[data-target]')].map((d) => d.getAttribute('data-target')).sort()).toEqual(['d2', 'e2', 'f1', 'f2']);
+    // A ring in its own layer above the box and the houses, not a square shadow they can cover.
+    expect(document.querySelector('[data-picked="e1"]')!.closest('svg')!.getAttribute('class')).toMatch(/z-\[25\]/);
+  });
+  test('each king\'s house is one area with one outline, not a frame on every square', async () => {
+    await open({ fen: QUEEN, strategy: 'kings' });
+    expect(document.querySelectorAll('[data-house-area]')).toHaveLength(2);
+    expect(document.querySelector('[data-house-area="w"]')).not.toBeNull();
+    expect(cell('d2').className).not.toMatch(/inset_0_0_0_3px/);
+    expect(cell('d2').getAttribute('data-house')).toBe('w');
+  });
+});

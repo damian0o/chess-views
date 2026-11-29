@@ -20,6 +20,11 @@ test('the queen mate opens on its box and can be played against the computer', a
   await expect(page.getByText('Twój ruch: dotknij bierki, potem pola.')).toBeVisible();
   expect(await page.locator('[data-box]').count()).toBeLessThan(before);
   await expect(page).toHaveURL(/#\/position\/queen-mate\?strategy=kings&box=1$/);
+  // The user's report: with the houses on, a picked piece could not be seen.
+  await page.getByRole('gridcell', { name: /^e1\b/ }).click();
+  await expect(page.locator('[data-picked="e1"]')).toBeAttached();
+  expect(await page.locator('[data-target]').count()).toBeGreaterThan(0);
+  await page.screenshot({ path: test.info().outputPath('picked.png') });
 });
 
 test('the queen and rook mate shows the white king\'s wall, the holes it makes and the escape route', async ({ page }) => {
@@ -29,7 +34,7 @@ test('the queen and rook mate shows the white king\'s wall, the holes it makes a
   await expect(note.getByRole('heading', { name: 'Hetman i wieża: mat w 3' })).toBeVisible();
   await note.getByRole('button', { name: 'Zamknij' }).click();
   await expect(page.locator('[data-box-count]')).toHaveText('Pudełko: 26 pól');
-  await expect(page.locator('[data-guard="e3"]')).toBeAttached();
+  await expect(page.locator('[data-house-area="w"]')).toBeAttached();   // the white king's wall, drawn by the King houses
   expect(await page.locator('[data-hole]').count()).toBe(2);
   expect(await page.locator('[data-escape]').count()).toBe(6);
   expect(await page.locator('[data-no-mans-land]').count()).toBe(3);

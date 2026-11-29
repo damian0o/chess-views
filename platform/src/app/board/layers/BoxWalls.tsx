@@ -22,10 +22,10 @@ function step([x1, y1]: [number, number], [x2, y2]: [number, number], by: number
  * line where its own piece blocks one (a hole), red stripes on the squares the holes open, the attacking
  * king's 3×3 outlined, grey hatching where both kings meet, and a red ring on a piece the lone king can take.
  */
-export function BoxWalls({ box, xy }: { box: KingBox; xy: XY }) {
+export function BoxWalls({ box, xy, guard: showGuard = true }: { box: KingBox; xy: XY; /** Off when King houses already outline the king. */ guard?: boolean }) {
   const id = useId().replace(/:/g, '');
   const sqRect = (sq: Square) => { const [x, y] = xy(sq); return { x: x - 0.5, y: y - 0.5, width: 1, height: 1 }; };
-  const guard = box.guard && (() => {
+  const guard = showGuard && box.guard && (() => {
     const pts = [box.guard.king, ...box.guard.cells].map(xy);
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const x = Math.min(...xs) - 0.5, y = Math.min(...ys) - 0.5;

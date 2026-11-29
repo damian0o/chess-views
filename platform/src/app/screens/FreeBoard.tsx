@@ -26,6 +26,7 @@ import { optionStates, optionsOf } from '@core/look';
 import { analyse } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
+import { loadGame } from '@core/chess/rules';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
 
@@ -150,6 +151,11 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       : t('boxNone')}</p>
     : null;
   const canPlay = !!fen && judgeable(fen as Fen);
+  // The picked piece and where it can go, from the position the tap was judged on.
+  const pickFen = (play.game ? fenOf(play.game) : fen) as Fen | undefined;
+  const picked = pick.from && pickFen
+    ? { from: pick.from, to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square) }
+    : undefined;
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();
   const copy = async () => {
@@ -165,7 +171,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
         <div className="flex flex-col gap-3">
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
-            tapMarks={pick.from ? { right: pick.from } : {}}
+            tapMarks={pick.from ? { right: pick.from } : {}} picked={picked}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
           {(boxLine || playing || canPlay) && (
             // Right under the board, so nothing needs scrolling: the box count and the game's controls.

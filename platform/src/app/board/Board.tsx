@@ -13,6 +13,8 @@ import { PIECES } from './pieces';
 import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
+import { Houses } from './layers/Houses';
+import { Picked } from './layers/Picked';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -23,6 +25,8 @@ export interface BoardProps {
   onSquare?: ((sq: Square) => void) | undefined;
   flip?: boolean;
   tapMarks?: { right?: Square; wrong?: Square };
+  /** A picked piece and the squares it can go to: a ring and dots drawn above every other drawing. */
+  picked?: { from: Square; to: Square[] };
   /** The square the knight view counts jumps from (default: the POC's choice for the side to move). */
   knightSquare?: Square | undefined;
   /** 'letters' draws the paper symbols (K, Q', o, x …) instead of piece images. */
@@ -35,7 +39,7 @@ export interface BoardProps {
   overlay?: ReactNode;
 }
 
-export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, pieceStyle = 'images', squareNames = false, edges = true, overlay }: BoardProps) {
+export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightSquare, pieceStyle = 'images', squareNames = false, edges = true, overlay }: BoardProps) {
   const t = useT();
   const board = boardFromFen(scene.fen);
   const look = scene.look;
@@ -96,7 +100,6 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
             dark ? 'bg-board-dark' : 'bg-board-light',
             owner ? `after:absolute after:inset-0 after:content-[''] ${TINT[owner]}` : '',
             boxed.has(sq) ? `after:absolute after:inset-0 after:content-[''] ${BOX_TINT}` : '',
-            house ? 'shadow-[inset_0_0_0_3px_var(--board-house)]' : '',
             (focus.has(sq) || kFrom === sq) ? 'outline outline-4 -outline-offset-4 outline-[var(--board-focus)]' : '',
             tapMarks?.right === sq ? 'shadow-[inset_0_0_0_5px_var(--board-good)]' : tapMarks?.wrong === sq ? 'shadow-[inset_0_0_0_5px_var(--board-bad)]' : '',
           ].join(' ')}>
@@ -136,9 +139,20 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
         ))}
       </div>
       )}
+      {look.strategy === 'kings' && scene.data.kings && !diamond && (
+        // Under the pieces (z-10), over the squares' own washes.
+        <svg data-layer="houses" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[5] h-full w-full" aria-hidden="true">
+          <Houses kings={scene.data.kings} xy={xy} />
+        </svg>
+      )}
       {look.box && scene.data.box && !diamond && (
         <svg data-layer="box" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
-          <BoxWalls box={scene.data.box} xy={xy} />
+          <BoxWalls box={scene.data.box} xy={xy} guard={look.strategy !== 'kings'} />
+        </svg>
+      )}
+      {picked && !diamond && (
+        <svg data-layer="picked" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[25] h-full w-full" aria-hidden="true">
+          <Picked from={picked.from} to={picked.to} xy={xy} />
         </svg>
       )}
       {overlay && !diamond && (
