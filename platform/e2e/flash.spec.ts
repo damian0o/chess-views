@@ -44,7 +44,7 @@ test('a phone plays Król sam: the flash fits the screen, the answer is a tap', 
   await page.reload();
   const time = page.getByRole('article', { name: 'Król sam' }).getByText(/^Błysk: /);
   await expect(time).toBeVisible();
-  const seconds = parseFloat(/Błysk: ([\d.,]+) s/.exec((await time.textContent())!)![1].replace(',', '.'));
+  const seconds = parseFloat(/Błysk: ([\d.,]+) s/.exec((await time.textContent())!)![1]!.replace(',', '.'));
   expect(seconds).toBeLessThan(2);
 });
 
