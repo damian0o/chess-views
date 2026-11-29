@@ -94,3 +94,12 @@ test('the diamond draws every square, empty ones too', async ({ page }) => {
     expect(box.height).toBeGreaterThan(board.width / 20);
   }
 });
+
+test('the board\'s ⋯ menu at the top says what each item does', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto('./#/position/queen-mate');
+  await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();
+  await page.getByRole('button', { name: 'Ta plansza' }).click();
+  await expect(page.getByText('Link do tej pozycji i widoku, np. żeby wysłać rodzicowi.')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('menu.png') });
+});
