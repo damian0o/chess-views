@@ -15,7 +15,7 @@ import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
 import { Houses } from './layers/Houses';
 import { Picked, type DotGain } from './layers/Picked';
-import { boxPush, kingHelpers } from '@core/boxhints';
+import { boxPush, kingHelpers, mateMoves } from '@core/boxhints';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -151,6 +151,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightS
           <BoxWalls box={scene.data.box} xy={xy} guard={look.strategy !== 'kings'}
             push={look.push ? boxPush(board, scene.data.box) : null} arrow={!!look.push} opposition={!!look.opp}
             helpers={look.opp ? kingHelpers(scene.fen as Fen) : []}
+            mates={look.mate ? mateMoves(scene.fen as Fen).map((m) => ({ to: m.to, image: PIECES[`${scene.data.box!.color === 'w' ? 'b' : 'w'}${m.piece.toUpperCase()}`] })) : []}
             kingImage={PIECES[`${scene.data.box.color === 'w' ? 'b' : 'w'}K`]} />
         </svg>
       )}

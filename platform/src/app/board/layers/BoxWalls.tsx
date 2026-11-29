@@ -23,10 +23,11 @@ function step([x1, y1]: [number, number], [x2, y2]: [number, number], by: number
  * line where its own piece blocks one (a hole), a light red wash with a dashed frame on the squares the holes open (the escape route), the attacking
  * king's 3×3 outlined, grey hatching where both kings meet, and a red ring on a piece the lone king can take.
  */
-export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false, opposition = false, helpers = [], kingImage }: {
+export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false, opposition = false, helpers = [], mates = [], kingImage }: {
   box: KingBox; xy: XY;
   /** Off when King houses already outline the king. */ guard?: boolean;
   push?: BoxPush | null; /** Draw the push arrow. */ arrow?: boolean; /** Show the attacking king's best next steps. */ opposition?: boolean; helpers?: Square[];
+  /** Mating squares, each with the picture of the piece that mates there. */ mates?: { to: Square; image?: string }[];
   /** The attacking king's picture, for its ghosts. */ kingImage?: string;
 }) {
   const id = useId().replace(/:/g, '');
@@ -99,6 +100,16 @@ export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false
             <rect x={cx - 0.42} y={cy - 0.42} width={0.84} height={0.84} rx={0.14} fill="none" stroke="#ffffff" strokeWidth={0.12} />
             <rect x={cx - 0.42} y={cy - 0.42} width={0.84} height={0.84} rx={0.14} fill="none" stroke="var(--board-house)" strokeWidth={0.06} strokeDasharray="0.14 0.09" />
             {kingImage && <image href={kingImage} x={cx - 0.36} y={cy - 0.36} width={0.72} height={0.72} opacity={0.45} />}
+          </g>
+        );
+      })}
+      {mates.map((m) => {
+        const [cx, cy] = xy(m.to);
+        return (
+          <g key={`m${m.to}`} data-mate-move={m.to}>
+            <rect x={cx - 0.44} y={cy - 0.44} width={0.88} height={0.88} rx={0.14} fill="none" stroke="#ffffff" strokeWidth={0.16} />
+            <rect x={cx - 0.44} y={cy - 0.44} width={0.88} height={0.88} rx={0.14} fill="color-mix(in srgb, var(--board-good) 25%, transparent)" stroke="var(--board-good)" strokeWidth={0.09} />
+            {m.image && <image href={m.image} x={cx - 0.36} y={cy - 0.36} width={0.72} height={0.72} opacity={0.5} />}
           </g>
         );
       })}

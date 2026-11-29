@@ -228,6 +228,7 @@ export const en = {
   hintMate: 'Mate',
   boxMated: 'Mate! The box is shut.',
   playAgain: 'Play again',
+  mateInOne: 'There is a mate in one. Can you find it?',
   boxNone: 'The box needs a side with a lone king.',
   optDiamond: 'Diamond',
   optFlip: 'Flip',

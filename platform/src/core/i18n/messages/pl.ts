@@ -229,6 +229,7 @@ export const pl: Record<keyof typeof en, Message> = {
   hintMate: 'Mat',
   boxMated: 'Mat! Pudełko zamknięte.',
   playAgain: 'Zagraj jeszcze raz',
+  mateInOne: 'Jest mat w jednym ruchu. Znajdziesz go?',
   boxNone: 'Pudełko działa, gdy jedna strona ma samego króla.',
   optDiamond: 'Romb',
   optFlip: 'Obróć',

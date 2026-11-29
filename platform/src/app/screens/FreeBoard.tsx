@@ -27,7 +27,7 @@ import { analyse } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { loadGame } from '@core/chess/rules';
-import { boxGains, type BoxGain } from '@core/boxhints';
+import { boxGains, mateMoves, type BoxGain } from '@core/boxhints';
 import type { DotGain } from '../board/layers/Picked';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
@@ -160,6 +160,9 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
         <p data-box-count className="font-black">{scene.data.box
           ? ended?.kind === 'mate' ? t('boxMated') : (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
           : t('boxNone')}</p>
+        {scene.data.box && (session.look.opp || session.look.mate) && mateMoves(scene.fen as Fen).length > 0 && (
+          <p data-mate-hint className="w-full font-black"><span aria-hidden="true">⭐ </span>{t('mateInOne')}</p>
+        )}
         {scene.data.box && (
           <div role="group" aria-label={t('hintGroup')} className="flex flex-wrap gap-1.5">
             {BOX_HINTS.map((h) => (

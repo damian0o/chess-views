@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { boardFromFen, kingBox } from '@core/analysis/index';
-import { boxPush, boxGains, kingHelpers } from '@core/boxhints';
+import { boxPush, boxGains, kingHelpers, mateMoves } from '@core/boxhints';
 import type { Fen, Square } from '@core/types';
 
 const at = (s: string) => s as Square;
@@ -65,5 +65,16 @@ describe('how much each move shrinks the box', () => {
   test('no lone king, or not that side\'s piece: nothing', () => {
     expect(boxGains('4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1' as Fen, at('e2'))).toEqual([]);
     expect(boxGains(Q, at('e5'))).toEqual([]);
+  });
+});
+
+describe('mate in one comes first', () => {
+  // The user's board: queen f7, king c6 against king d8. Qd7 is mate.
+  const M1 = '3k4/5Q2/2K5/8/8/8/8/8 w - - 0 1' as Fen;
+  test('the mating moves of the side boxing the king', () => {
+    expect(mateMoves(M1)).toContainEqual({ from: 'f7', to: 'd7', piece: 'q' });
+  });
+  test('none while the lone king\'s side is to move', () => {
+    expect(mateMoves('3k4/5Q2/2K5/8/8/8/8/8 b - - 0 1' as Fen)).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@
 import { boardFromFen, kingBox, type Board, type KingBox } from './analysis/index';
 import { loadGame, playMove } from './chess/rules';
 import type { Fen, Square } from './types';
+import type { PieceType } from './analysis/board';
 
 export type Edge = 'n' | 's' | 'e' | 'w';
 export type BoxPush = {
@@ -65,7 +66,7 @@ function boxersTurn(fen: Fen, box: KingBox): Fen {
  */
 export function kingHelpers(fen: Fen): Square[] {
   const box = kingBox(boardFromFen(fen));
-  if (!box || !box.guard) return [];
+  if (!box || !box.guard || mateMoves(fen).length) return [];   // a mate in one comes first
   const own = boxersTurn(fen, box);
   const lone = rc(box.king);
   const scored = loadGame({ kind: 'fen', fen: own }).legalMoves(own, box.guard.king).flatMap((m) => {
@@ -94,4 +95,14 @@ export function boxGains(fen: Fen, from: Square): BoxGain[] {
     const warn = after.status === 'stalemate' ? 'stalemate' as const : next?.hanging.includes(m.to as Square) ? 'hanging' as const : undefined;
     return { to: m.to as Square, size, delta: size - before, ...(after.status === 'mate' ? { mate: true as const } : {}), ...(warn ? { warn } : {}) };
   });
+}
+
+/** The moves that mate at once, for the side boxing the lone king; none when the other side is to move. */
+export function mateMoves(fen: Fen): { from: Square; to: Square; piece: PieceType }[] {
+  const board = boardFromFen(fen);
+  const box = kingBox(board);
+  if (!box || fen.split(' ')[1] === box.color) return [];
+  return loadGame({ kind: 'fen', fen }).legalMoves(fen)
+    .filter((m) => playMove(fen, `${m.from}${m.to}${m.promotion ?? ''}`)?.status === 'mate')
+    .map((m) => { const [r, c] = rc(m.from as Square); return { from: m.from as Square, to: m.to as Square, piece: board[r]![c]!.type as PieceType }; });
 }

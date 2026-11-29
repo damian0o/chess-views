@@ -258,3 +258,17 @@ describe('the end of the game is plain to see', () => {
     expect(screen.getByText('Twój ruch: dotknij bierki, potem pola.')).toBeTruthy();
   });
 });
+
+describe('a mate in one beats the other hints', () => {
+  const M1 = '3k4/5Q2/2K5/8/8/8/8/8 w - - 0 1';
+  test('Twój król steps aside and the line under the board says there is a mate', async () => {
+    await open({ fen: M1, box: '1', opp: '1' });
+    expect(document.querySelectorAll('[data-king-spot]')).toHaveLength(0);
+    expect(screen.getByText('Jest mat w jednym ruchu. Znajdziesz go?')).toBeTruthy();
+    expect(document.querySelector('[data-mate-move]')).toBeNull();
+  });
+  test('with Mat on, the mating square shows a faint queen', async () => {
+    await open({ fen: M1, box: '1', mate: '1' });
+    expect(document.querySelector('[data-mate-move="d7"]')).not.toBeNull();
+  });
+});
