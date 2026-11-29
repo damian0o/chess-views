@@ -70,11 +70,11 @@ describe('free board', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Wczytaj' }));
     expect(await within(dialog).findByText(/Nie udało się pobrać partii z lichess/)).toBeTruthy();
   });
-  test('all fourteen look options in the picker', async () => {
+  test('all fifteen look options in the picker', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/board' });
     await screen.findByRole('group', { name: 'Bierki' });
-    expect(document.querySelectorAll('[data-option]')).toHaveLength(14);
+    expect(document.querySelectorAll('[data-option]')).toHaveLength(15);
   });
   test('the board menu loads and copies, and has no print any more', async () => {
     const store = await withPlayer();

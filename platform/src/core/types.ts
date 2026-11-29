@@ -9,7 +9,7 @@ export { EMPTY_FLASH, SET_IDS, type FlashState, type SetId, type SetState, type 
 
 // ---------- lists defined once ----------
 
-export const PIECES_MODES = ['pieces', 'blocks', 'hidden'] as const;
+export const PIECES_MODES = ['pieces', 'blocks', 'letters', 'hidden'] as const;
 export const MOVES_DRAWINGS = ['roads', 'reach', 'knight'] as const;
 export const STRATEGY_DRAWINGS = ['territory', 'kings', 'areas'] as const;
 /** Every button of the board look picker, in the picker's order. */

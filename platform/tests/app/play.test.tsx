@@ -346,3 +346,20 @@ describe('Mur: the wall the pieces build together', () => {
     expect(bricks).not.toContain('e6');
   });
 });
+
+describe('Litery: pieces as letters, next to Klocki', () => {
+  test('the Bierki row has Litery after Klocki; the board shows Polish letters, white and black told apart', async () => {
+    await open({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', pieces: 'letters' });
+    const ids = [...document.querySelectorAll('[data-option]')].map((o) => o.getAttribute('data-option'));
+    expect(ids.slice(0, 4)).toEqual(['pieces', 'blocks', 'letters', 'hidden']);
+    expect(document.querySelector('[data-square="e1"] [data-letter]')?.textContent).toBe('K');
+    expect(document.querySelector('[data-square="e1"] [data-letter]')?.getAttribute('data-letter')).toBe('w');
+    expect(document.querySelector('[data-square="d8"] [data-letter]')?.textContent).toBe('H');
+    expect(document.querySelector('[data-square="d8"] [data-letter]')?.getAttribute('data-letter')).toBe('b');
+    expect(document.querySelector('[data-square="g1"] [data-letter]')?.textContent).toBe('S');
+    expect(document.querySelector('[data-square="e2"] [data-letter]')?.textContent).toBe('p');
+    expect(document.querySelectorAll('[data-board] img')).toHaveLength(0);
+    // The square still says what stands on it.
+    expect(screen.getByRole('gridcell', { name: /^e1, biały król/ })).toBeTruthy();
+  });
+});

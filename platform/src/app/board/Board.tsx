@@ -8,7 +8,7 @@ import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, square
 import type { ResolvedScene } from '@core/scene';
 import type { Fen, Square } from '@core/types';
 import type { MessageKey } from '@core/i18n/index';
-import { useT } from '../i18n';
+import { usePlayer, useT } from '../i18n';
 import { PIECES } from './pieces';
 import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
@@ -19,6 +19,7 @@ import { Picked, type DotGain } from './layers/Picked';
 import { boxPush, kingHelpers, mateMoves, type PlanStep } from '@core/boxhints';
 import { PlanSteps } from './layers/PlanSteps';
 import { Bricks } from './layers/Bricks';
+import { Letter } from './layers/Letter';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -50,6 +51,8 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
   const look = scene.look;
   const showPieces = look.pieces === 'pieces';
   const showBlocks = look.pieces === 'blocks';
+  const showLetters = look.pieces === 'letters';
+  const locale = usePlayer()?.locale ?? 'pl';
   const order = flip ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const xy = (sq: Square): [number, number] => {
     const col = sq.charCodeAt(0) - 97, row = 8 - Number(sq[1]);
@@ -90,7 +93,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
       const owner = ownerOf(marks?.[row]?.[col]);
       const house = houses.get(sq);
       const dark = (row + col) % 2 === 1;
-      const label = `${sq}${piece && showPieces ? `, ${t(pieceKey(piece))}` : ''}`;
+      const label = `${sq}${piece && (showPieces || showLetters) ? `, ${t(pieceKey(piece))}` : ''}`;
       const stop = !!onSquare && i === cursor[0] && j === cursor[1];
       return (
         <button type="button" role="gridcell" key={sq} aria-label={label} data-square={sq}
@@ -110,6 +113,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
           ].join(' ')}>
           {piece && showPieces && <img src={PIECES[`${piece.color}${piece.type.toUpperCase()}`]} alt={t(pieceKey(piece))} className="relative z-10 h-[88%] w-[88%]" draggable={false} />}
           {piece && showBlocks && <Block cell={piece} />}
+          {piece && showLetters && <Letter cell={piece} locale={locale} />}
           {names && <span aria-hidden="true" data-square-name
             className={`pointer-events-none absolute left-0.5 top-0 z-20 text-[clamp(8px,2.2vw,11px)] font-bold leading-tight text-board-ink/70`}>{sq}</span>}
           {showEdges && j === 0 && <span aria-hidden="true" data-coord

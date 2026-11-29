@@ -98,3 +98,11 @@ test('the board\'s ⋯ menu at the top says what each item does', async ({ page 
   await expect(page.getByText('Link do tej pozycji i widoku, np. żeby wysłać rodzicowi.')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('menu.png') });
 });
+
+test('Litery: pieces as letters, a view next to Klocki', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto('./#/board?pieces=letters');
+  await expect(page.locator('[data-square="e1"] [data-letter]')).toHaveText('K');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  await page.screenshot({ path: test.info().outputPath('letters.png') });
+});

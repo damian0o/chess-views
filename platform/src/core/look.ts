@@ -13,6 +13,7 @@ export interface OptionInfo { group: Group; label: MessageKey; legend?: MessageK
 export const OPTIONS: Record<OptionId, OptionInfo> = {
   pieces: { group: 'pieces', label: 'optPieces', legend: 'legendBoard', always: true },
   blocks: { group: 'pieces', label: 'optBlocks', legend: 'legendShapes', always: true },
+  letters: { group: 'pieces', label: 'optLetters', legend: 'legendLetters', always: true },
   hidden: { group: 'pieces', label: 'optHidden', legend: 'legendHidden', always: true },
   roads: { group: 'moves', label: 'optRoads', legend: 'legendRoads', always: false },
   reach: { group: 'moves', label: 'optReach', legend: 'legendReach', always: false },

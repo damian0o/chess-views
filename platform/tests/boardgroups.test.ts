@@ -121,7 +121,7 @@ describe('the lesson run on looks', () => {
   });
   test('options: only what the lesson uses, plus the always-allowed ones; not unlocked ones are locked', () => {
     const ids = open('roads').options.map((o) => o.id);
-    expect(ids).toEqual(['pieces', 'blocks', 'hidden', 'roads', 'reach', 'kings', 'flip', 'names']);
+    expect(ids).toEqual(['pieces', 'blocks', 'letters', 'hidden', 'roads', 'reach', 'kings', 'flip', 'names']);
     const kings = open('roads').options.find((o) => o.id === 'kings')!;
     expect(kings.locked).toBe(true);
     expect(open('kings').options.find((o) => o.id === 'kings')!.locked).toBe(false);
@@ -133,7 +133,7 @@ describe('unlocking options', () => {
     expect(recordSeen(defaultProfile(), FX.steps[4]!).unlocked).toContain('kings');
   });
   test('lessonOptions of a lesson', () => {
-    expect(lessonOptions(FX)).toEqual(['pieces', 'blocks', 'hidden', 'roads', 'reach', 'kings', 'flip', 'names']);
+    expect(lessonOptions(FX)).toEqual(['pieces', 'blocks', 'letters', 'hidden', 'roads', 'reach', 'kings', 'flip', 'names']);
   });
 });
 

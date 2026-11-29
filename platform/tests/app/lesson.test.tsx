@@ -17,7 +17,7 @@ describe('lesson screen', () => {
     mount(<AppRoutes />, { store, path: '/lesson/eyes-on-f7/s03-roads' });
     await screen.findByRole('group', { name: 'Ruchy' });
     const opts = [...document.querySelectorAll('[data-option]')];
-    expect(opts.map((o) => o.getAttribute('data-option'))).toEqual(['pieces', 'blocks', 'hidden', 'roads', 'territory', 'flip', 'names']);
+    expect(opts.map((o) => o.getAttribute('data-option'))).toEqual(['pieces', 'blocks', 'letters', 'hidden', 'roads', 'territory', 'flip', 'names']);
     expect(document.querySelector('[data-option="roads"]')!.getAttribute('aria-pressed')).toBe('true');
   });
   test('a wrong choice shows Spróbuj jeszcze raz and keeps Next disabled; the right one enables Next', async () => {
