@@ -5,7 +5,7 @@ test('open a room from home, search its positions and open one in the free board
   await addPlayer(page, 'Ola');
   await page.getByRole('article', { name: 'Końcówki' }).getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/room\/endgames$/);
-  await expect(page.getByRole('article')).toHaveCount(7);
+  await expect(page.getByRole('article')).toHaveCount(8);
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('lucena');
   await expect(page.getByRole('article')).toHaveCount(1);
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
