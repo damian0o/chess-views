@@ -28,20 +28,51 @@ export function FlashRun({ set }: { set: string }) {
   return <Round set={set as SetId} />;
 }
 
+interface Built { round: FlashRound; rand: () => number }
+
+/**
+ * Shows "Uwaga…" at once and builds the round after that first paint (the K+P table takes a moment on
+ * a phone), so the tap that opened it answers straight away. The 700 ms pause counts from the ready round.
+ */
 function Round({ set }: { set: SetId }) {
   const t = useT();
   const store = useAppStore();
   const player = useApp((s) => s.player);
+  const [built, setBuilt] = useState<Built | null>(null);
+
+  useEffect(() => {
+    if (built) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        const seed = Math.floor(Math.random() * 2 ** 31);
+        const s = store.getState();
+        // Only "Pozycje z lekcji" draws on lessons and the library.
+        const round = startRound(s.flashState(), set, set === 'lesson-positions' ? s.flashContent() : { positions: [] }, seed);
+        setBuilt({ round, rand: seeded(seed + 1) });
+      }, 0);
+    });
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [built, set, store]);
+
+  if (built) return <Play set={set} initial={built.round} rand={built.rand} again={() => setBuilt(null)} />;
+  return (
+    <>
+      <TopBar title={t(`flashSet_${set}`)} up={{ to: '/flash', label: t('flash') }} />
+      <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 pb-4 pt-1">
+        <p aria-live="polite" className="min-h-8 text-center text-2xl font-black">{t('flashReady')}</p>
+        <Board scene={sceneOf(emptyBoard('w'))} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={!!player && showsSquareNames(player)} />
+      </main>
+    </>
+  );
+}
+
+function Play({ set, initial, rand, again }: { set: SetId; initial: FlashRound; rand: () => number; again: () => void }) {
+  const t = useT();
+  const store = useAppStore();
+  const player = useApp((s) => s.player);
   const locale = player?.locale ?? 'pl';
-  const rand = useRef<() => number>(Math.random);
-  const fresh = () => {
-    const seed = Math.floor(Math.random() * 2 ** 31);
-    rand.current = seeded(seed + 1);
-    const s = store.getState();
-    // Only "Pozycje z lekcji" draws on lessons and the library.
-    return startRound(s.flashState(), set, set === 'lesson-positions' ? s.flashContent() : { positions: [] }, seed);
-  };
-  const [round, setRound] = useState<FlashRound>(fresh);
+  const [round, setRound] = useState(initial);
   const [phase, setPhase] = useState<Phase>({ kind: 'ready' });
   const askedAt = useRef(0);
   const task = currentTask(round);
@@ -72,7 +103,7 @@ function Round({ set }: { set: SetId }) {
     if (phase.kind !== 'ask' || !task) return;
     const right = judge(task, value);
     const shown = flashing ? task.after : task.fen;
-    setRound(answerTask(round, right, Date.now() - askedAt.current, rand.current));
+    setRound(answerTask(round, right, Date.now() - askedAt.current, rand));
     setPhase({ kind: right ? 'right' : 'wrong', task, fen: shown, ...(value !== 'win' && value !== 'draw' ? { tap: value } : {}) });
   };
 
@@ -101,7 +132,7 @@ function Round({ set }: { set: SetId }) {
           <p className="text-4xl font-black">{t('flashScore', { n: score, total: round.answers.length })}</p>
           <p className="text-xl font-bold">{flashing ? t('flashTime', { s: seconds(round.setState.ms, locale) }) : t('flashNoFlash')}</p>
           {flashing && <p className="text-ink-soft">{t('flashBest', { s: seconds(round.setState.bestMs, locale) })}</p>}
-          <Button onPress={() => { setRound(fresh()); setPhase({ kind: 'ready' }); }}>{t('flashAgain')}</Button>
+          <Button onPress={again}>{t('flashAgain')}</Button>
         </main>
       </>
     );

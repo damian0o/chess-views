@@ -7,6 +7,8 @@ import { seeded } from '../../src/core/random';
 
 const withPlayer = async () => { const s = makeStore(); await s.getState().addPlayer({ name: 'Ola' }); return s; };
 const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+/** The round is built after the first paint of "Uwaga…" (the next frame). */
+const built = () => tick(17);
 const cells = () => screen.getAllByRole('gridcell');
 const cell = (sq: string) => document.querySelector(`[data-square="${sq}"]`) as HTMLElement;
 const pieceCells = () => cells().filter((c) => c.getAttribute('aria-label')!.includes(', '));
@@ -18,9 +20,26 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('Błysk: playing a round', () => {
+  test('the round is built after "Uwaga…" is on screen, and the 700 ms pause counts from then', async () => {
+    const store = await withPlayer();
+    const state = vi.fn(store.getState().flashState);
+    store.setState({ flashState: state });
+    mount(<AppRoutes />, { store, path: '/flash/kpk-where' });
+    expect(screen.getByText('Uwaga…')).toBeTruthy();
+    expect(state).not.toHaveBeenCalled();
+    await built();
+    expect(state).toHaveBeenCalled();
+    expect(screen.getByText('1/10')).toBeTruthy();
+    await tick(699);
+    expect(pieceCells()).toHaveLength(0);
+    await tick(1);
+    expect(pieceCells()).toHaveLength(3);
+  });
+
   test('Król sam: the king flashes for 2 s, then the board is empty and asks "Gdzie stał biały król?"', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/flash/king-alone' });
+    await built();
     let ms = 2000;
     for (let i = 0; i < 10; i++) {
       expect(screen.getByText('Uwaga…')).toBeTruthy();
@@ -51,6 +70,7 @@ describe('Błysk: playing a round', () => {
     expect(store.getState().player?.flash?.sets['king-alone']?.rounds).toBe(1);
     // Jeszcze raz starts a new round at task 1.
     fireEvent.click(screen.getByRole('button', { name: 'Jeszcze raz' }));
+    await built();
     expect(screen.getByText('Uwaga…')).toBeTruthy();
     expect(screen.getByText('1/10')).toBeTruthy();
   });
@@ -58,6 +78,7 @@ describe('Błysk: playing a round', () => {
   test('a wrong tap shows the position again with the square framed, and Dalej goes on', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/flash/king-alone' });
+    await built();
     await tick(700);
     const sq = kingSquare();
     await tick(2000);
@@ -79,6 +100,7 @@ describe('Błysk: playing a round', () => {
   test('taps during "Uwaga…" and the flash are ignored', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/flash/king-alone' });
+    await built();
     fireEvent.click(cell('e4'));
     expect(screen.getByText('Uwaga…')).toBeTruthy();
     await tick(700);
@@ -96,6 +118,7 @@ describe('Błysk: playing a round', () => {
   test('Wygrana czy remis? in the judge stage shows the position until the answer, with two buttons and whose move it is', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/flash/win-or-draw' });
+    await built();
     expect(screen.getByText(/^Ruch (białych|czarnych)$/)).toBeTruthy();
     await tick(700);
     expect(screen.getByText('Wygrana czy remis?', { selector: 'p' })).toBeTruthy();
@@ -115,10 +138,10 @@ describe('Błysk: playing a round', () => {
     const store = await withPlayer();
     vi.spyOn(Math, 'random').mockImplementation(seeded(11));
     mount(<AppRoutes />, { store, path: '/flash/win-or-draw' });
+    await built();
     const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
     const seen = new Set<string>();
     for (let i = 0; i < 10 && seen.size < 2; i++) {
-      await tick(0);
       await tick(700);
       const choice = seen.has('Wygrana') ? 'Remis' : 'Wygrana';
       fireEvent.click(button(choice));
@@ -139,6 +162,7 @@ describe('Błysk: playing a round', () => {
   test('the board after the flash renders without a king', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/flash/kqk-where' });
+    await built();
     expect(screen.getByText('Ruch czarnych')).toBeTruthy();
     await tick(700);
     expect(labels().sort()).toEqual(['biały hetman', 'biały król', 'czarny król']);
@@ -151,6 +175,7 @@ describe('Błysk: playing a round', () => {
   test('leaving halfway saves nothing', async () => {
     const store = await withPlayer();
     const { history, navigate } = mount(<AppRoutes />, { store, path: '/flash/king-alone' });
+    await built();
     let ms = 2000;
     for (let i = 0; i < 3; i++) {
       await tick(700);
@@ -167,6 +192,7 @@ describe('Błysk: playing a round', () => {
     expect(store.getState().flashState().round).toBe(0);
     expect(store.getState().flashState().sets['king-alone']).toBeUndefined();
     act(() => navigate('/flash/king-alone'));
+    await built();
     expect(screen.getByText('Uwaga…')).toBeTruthy();
     expect(screen.getByText('1/10')).toBeTruthy();
   });
@@ -176,12 +202,12 @@ describe('Błysk: playing a round', () => {
     const content = vi.fn(store.getState().flashContent);
     store.setState({ flashContent: content });
     mount(<AppRoutes />, { store, path: '/flash/king-alone' });
-    await tick(0);
+    await built();
     expect(screen.getByText('Uwaga…')).toBeTruthy();
     expect(content).not.toHaveBeenCalled();
     cleanup();
     mount(<AppRoutes />, { store, path: '/flash/lesson-positions' });
-    await tick(0);
+    await built();
     expect(content).toHaveBeenCalled();
   });
 
@@ -189,7 +215,7 @@ describe('Błysk: playing a round', () => {
     const store = await withPlayer();
     store.setState({ flashContent: () => ({ positions: [] }) });
     const { history } = mount(<AppRoutes />, { store, path: '/flash/lesson-positions' });
-    await tick(0);
+    await built();
     expect(history.at(-1)).toBe('/flash/lesson-positions');
     expect(screen.getByText('Na razie nie ma tu zadań.')).toBeTruthy();
     await tick(5000);
