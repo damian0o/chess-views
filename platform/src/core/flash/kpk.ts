@@ -141,13 +141,14 @@ export function kpkResult(wk: Square, bk: Square, pawn: Square, toMove: 'w' | 'b
 /**
  * The squares of the "square of the pawn", for the hint: from the pawn's rank (a pawn on rank 2
  * counts as rank 3; with White to move the pawn steps first) up to the eighth rank, and as many files
- * wide, toward the centre of the board, clipped at its edge.
+ * wide, toward the black king's side of the pawn (toward the centre when the king is on the pawn's file),
+ * clipped at the board's edge: the hint shows whether the king is inside the square.
  */
-export function pawnSquare(pawn: Square, toMove: 'w' | 'b'): Square[] {
-  const p = sqIndex(pawn);
+export function pawnSquare(pawn: Square, toMove: 'w' | 'b', bk: Square): Square[] {
+  const p = sqIndex(pawn), k = sqIndex(bk);
   const from = Math.max(rankOf(p), 2) + (toMove === 'w' ? 1 : 0);
   const size = 8 - from;
-  const step = fileOf(p) < 4 ? 1 : -1;
+  const step = fileOf(k) !== fileOf(p) ? Math.sign(fileOf(k) - fileOf(p)) : fileOf(p) < 4 ? 1 : -1;
   const out: Square[] = [];
   for (let k = 0; k < size; k++) {
     const f = fileOf(p) + step * k;

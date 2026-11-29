@@ -44,18 +44,24 @@ describe('pawnSquare', () => {
   const names = (files: string, from: number, to: number) =>
     [...files].flatMap((f) => Array.from({ length: to - from + 1 }, (_, i) => `${f}${from + i}`)).sort();
   test('Black to move: the square starts at the pawn', () => {
-    expect([...pawnSquare(sq('a5'), 'b')].sort()).toEqual(names('abcd', 5, 8));
+    expect([...pawnSquare(sq('a5'), 'b', sq('e5'))].sort()).toEqual(names('abcd', 5, 8));
   });
   test('White to move: the pawn steps first', () => {
-    expect([...pawnSquare(sq('a5'), 'w')].sort()).toEqual(names('abc', 6, 8));
+    expect([...pawnSquare(sq('a5'), 'w', sq('e5'))].sort()).toEqual(names('abc', 6, 8));
   });
   test('a pawn on rank 2 counts as rank 3', () => {
-    expect([...pawnSquare(sq('a2'), 'b')].sort()).toEqual([...pawnSquare(sq('a3'), 'b')].sort());
-    expect([...pawnSquare(sq('a2'), 'w')].sort()).toEqual([...pawnSquare(sq('a3'), 'w')].sort());
+    expect([...pawnSquare(sq('a2'), 'b', sq('h8'))].sort()).toEqual([...pawnSquare(sq('a3'), 'b', sq('h8'))].sort());
+    expect([...pawnSquare(sq('a2'), 'w', sq('h8'))].sort()).toEqual([...pawnSquare(sq('a3'), 'w', sq('h8'))].sort());
   });
-  test('an h-pawn square runs toward the centre and stays on the board', () => {
-    expect([...pawnSquare(sq('h5'), 'b')].sort()).toEqual(names('efgh', 5, 8));
-    expect(pawnSquare(sq('d2'), 'b')).toHaveLength(30);   // d3–h8, clipped at the h-file
+  test('the square runs toward the black king', () => {
+    expect([...pawnSquare(sq('d5'), 'b', sq('a7'))].sort()).toEqual(names('abcd', 5, 8));
+    expect([...pawnSquare(sq('d5'), 'b', sq('h7'))].sort()).toEqual(names('defg', 5, 8));
+  });
+  test("a king on the pawn's file: toward the centre; the square stays on the board", () => {
+    expect([...pawnSquare(sq('h5'), 'b', sq('h8'))].sort()).toEqual(names('efgh', 5, 8));
+    expect([...pawnSquare(sq('a5'), 'b', sq('a8'))].sort()).toEqual(names('abcd', 5, 8));
+    expect(pawnSquare(sq('d2'), 'b', sq('h8'))).toHaveLength(30);   // d3–h8, clipped at the h-file
+    expect(pawnSquare(sq('b3'), 'b', sq('a8'))).toHaveLength(12);   // a3–b8, clipped at the a-file
   });
 });
 
