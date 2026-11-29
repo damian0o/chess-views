@@ -48,7 +48,7 @@ describe('the box walls', () => {
   test('a line blocked by its own king carries the hole past it', () => {
     const b = box(QR)!;
     const rook = b.lines.find((l) => l.from === 'h3' && l.to === 'e3')!;
-    expect(rook.hole).toEqual({ to: 'a3' });
+    expect(rook).toMatchObject({ blocked: true, hole: { to: 'a3' } });
     const diag = b.lines.find((l) => l.from === 'f2' && l.to === 'e3')!;
     expect(diag.hole).toEqual({ to: 'a7' });
   });

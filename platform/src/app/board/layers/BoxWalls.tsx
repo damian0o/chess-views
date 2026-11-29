@@ -1,0 +1,85 @@
+import { useId } from 'react';
+import type { KingBox } from '@core/analysis';
+import type { Square } from '@core/types';
+
+type XY = (sq: Square) => [number, number];
+const WALL = '#ea580c', HOLE = '#dc2626';
+
+/** Runs a line on half a square when it ends on the board's edge, so a cut reads as reaching the edge. */
+function toEdge([x1, y1]: [number, number], [x2, y2]: [number, number]): [number, number] {
+  const dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+  const off = (v: number, d: number) => d !== 0 && (v + d < 0 || v + d > 8);
+  return off(x2, dx) || off(y2, dy) ? [x2 + dx * 0.5, y2 + dy * 0.5] : [x2, y2];
+}
+
+/** Moves a point `by` along the line from a to b, so a line starts or stops at a piece's square edge, not across it. */
+function step([x1, y1]: [number, number], [x2, y2]: [number, number], by: number): [number, number] {
+  return [x1 + Math.sign(x2 - x1) * by, y1 + Math.sign(y2 - y1) * by];
+}
+
+/**
+ * What walls the lone king's box: straight lines where the attacker's pieces cut the board, a red dashed
+ * line where its own piece blocks one (a hole), red stripes on the squares the holes open, the attacking
+ * king's 3×3 outlined, grey hatching where both kings meet, and a red ring on a piece the lone king can take.
+ */
+export function BoxWalls({ box, xy }: { box: KingBox; xy: XY }) {
+  const id = useId().replace(/:/g, '');
+  const sqRect = (sq: Square) => { const [x, y] = xy(sq); return { x: x - 0.5, y: y - 0.5, width: 1, height: 1 }; };
+  const guard = box.guard && (() => {
+    const pts = [box.guard.king, ...box.guard.cells].map(xy);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x = Math.min(...xs) - 0.5, y = Math.min(...ys) - 0.5;
+    return { x: x + 0.06, y: y + 0.06, width: Math.max(...xs) + 0.5 - x - 0.12, height: Math.max(...ys) + 0.5 - y - 0.12 };
+  })();
+  return (
+    <g strokeLinecap="round">
+      <defs>
+        <pattern id={`esc${id}`} width={0.25} height={0.25} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width={0.25} height={0.25} fill="rgba(255,255,255,0.25)" />
+          <rect width={0.11} height={0.25} fill={HOLE} />
+        </pattern>
+        <pattern id={`nml${id}`} width={0.2} height={0.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width={0.05} height={0.2} fill="#6b7280" />
+          <rect width={0.2} height={0.05} fill="#6b7280" />
+        </pattern>
+      </defs>
+      {box.noMansLand.map((sq) => <rect key={`n${sq}`} data-no-mans-land={sq} {...sqRect(sq)} fill={`url(#nml${id})`} opacity={0.7} />)}
+      {box.escape.map((sq) => <rect key={`e${sq}`} data-escape={sq} {...sqRect(sq)} fill={`url(#esc${id})`} opacity={0.75} />)}
+      {guard && (
+        <g data-guard={box.guard!.king}>
+          <rect {...guard} rx={0.12} fill="none" stroke="#ffffff" strokeWidth={0.16} />
+          <rect {...guard} rx={0.12} fill="none" stroke="var(--board-house)" strokeWidth={0.09} />
+        </g>
+      )}
+      {box.lines.map((l) => {
+        const from = xy(l.from), to = xy(l.to);
+        const a = step(from, to, 0.42), b = l.blocked ? step(to, from, 0.42) : toEdge(from, to);
+        return (
+          <g key={`w${l.from}${l.to}`}>
+            <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ffffff" strokeWidth={0.2} />
+            <line data-wall={`${l.from}-${l.to}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={WALL} strokeWidth={0.11} />
+          </g>
+        );
+      })}
+      {box.lines.filter((l) => l.hole).map((l) => {
+        const at = xy(l.to), end = xy(l.hole!.to);
+        const a = step(at, end, 0.42), b = toEdge(at, end);
+        return (
+          <g key={`h${l.from}${l.to}`}>
+            <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ffffff" strokeWidth={0.17} strokeDasharray="0.22 0.16" />
+            <line data-hole={`${l.to}-${l.hole!.to}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={HOLE} strokeWidth={0.09} strokeDasharray="0.22 0.16" />
+          </g>
+        );
+      })}
+      {box.hanging.map((sq) => {
+        const [cx, cy] = xy(sq);
+        return (
+          <g key={`r${sq}`} data-hanging={sq}>
+            <circle cx={cx} cy={cy} r={0.44} fill="none" stroke="#ffffff" strokeWidth={0.14} />
+            <circle cx={cx} cy={cy} r={0.44} fill="none" stroke={HOLE} strokeWidth={0.08} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}

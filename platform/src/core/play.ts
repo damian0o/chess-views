@@ -30,6 +30,12 @@ export function playEnd(s: PlayState): PlayEnd | null {
   return reason ? { kind: 'draw', reason } : null;
 }
 
+/** The position at the child's previous turn (before the one now on the board), or null at the start. */
+export function previousTurn(s: PlayState): Fen | null {
+  for (let n = s.fens.length - 2; n >= 0; n--) if (turnOf(s.fens[n]!) === s.me) return s.fens[n]!;
+  return null;
+}
+
 /** Back to the position before the child's last move (dropping the computer's reply too, if it came). */
 export function undoPlay(s: PlayState): PlayState {
   let n = s.fens.length - 1;

@@ -79,10 +79,10 @@ describe('converted content', () => {
     expect(table['scholars-mate']).toHaveLength(25);
   });
 
-  test('the library has all 25 entries in both languages', () => {
-    expect(out.library.en).toHaveLength(25);
-    expect(out.library.pl).toHaveLength(25);
-    expect(out.library.pl.map((e) => e.id)).toEqual(POC.positions.map((p) => p.id));
+  test('the library has the 25 proof-of-concept entries, then the new ones, in both languages', () => {
+    expect(out.library.en).toHaveLength(26);
+    expect(out.library.pl).toHaveLength(26);
+    expect(out.library.pl.map((e) => e.id).filter((id) => id !== 'queen-rook-mate')).toEqual(POC.positions.map((p) => p.id));
   });
 });
 

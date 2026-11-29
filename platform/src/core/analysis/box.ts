@@ -4,7 +4,7 @@ import { attacksFrom } from './attacks';
 import { BISHOP_DIRS, KING_OFFSETS, ROOK_DIRS, emptyGrid, onBoard } from './internal';
 
 /** One direction of an attacker's line that walls the box: from the piece up to `to` (the first occupied square or the edge). */
-export type BoxLine = { from: Square; to: Square; hole?: { to: Square } };
+export type BoxLine = { from: Square; to: Square; /** `to` holds a piece (else the line runs to the edge). */ blocked: boolean; hole?: { to: Square } };
 export type KingBox = {
   king: Square; color: Color; cells: Square[];
   /** Box squares the king reaches only through holes: lines blocked by their own side's pieces. */
@@ -109,7 +109,7 @@ export function kingBox(board: Board): KingBox | null {
         }
         if (end && opens) hole = { to: squareName(end[0], end[1]) };
       }
-      if (border || hole) lines.push({ from: squareName(r, c), to: squareName(last[0], last[1]), ...(hole ? { hole } : {}) });
+      if (border || hole) lines.push({ from: squareName(r, c), to: squareName(last[0], last[1]), blocked: !!blocker, ...(hole ? { hole } : {}) });
     }
   }
 

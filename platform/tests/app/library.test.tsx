@@ -8,10 +8,10 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const withPlayer = async () => { const s = makeStore(); await s.getState().addPlayer({ name: 'Ola' }); return s; };
 
 describe('positions in a room (the library, now by room)', () => {
-  test('Końcówki has its 7 positions; a search for lucena leaves one', async () => {
+  test('Końcówki has its 8 positions; a search for lucena leaves one', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/room/endgames' });
-    expect(await screen.findAllByRole('article')).toHaveLength(7);
+    expect(await screen.findAllByRole('article')).toHaveLength(8);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Szukaj' }), { target: { value: 'lucena' } });
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
   });
@@ -21,9 +21,9 @@ describe('positions in a room (the library, now by room)', () => {
     await screen.findAllByRole('article');
     fireEvent.click(screen.getByRole('button', { name: 'studium', pressed: false }));
     const n = screen.getAllByRole('article').length;
-    expect(n).toBeGreaterThan(0); expect(n).toBeLessThan(7);
+    expect(n).toBeGreaterThan(0); expect(n).toBeLessThan(8);
     fireEvent.click(screen.getByRole('button', { name: 'studium', pressed: true }));
-    expect(screen.getAllByRole('article')).toHaveLength(7);
+    expect(screen.getAllByRole('article')).toHaveLength(8);
   });
   test("Plansza on the Opera lesson opens the free board at the game with its view", async () => {
     const store = await withPlayer();

@@ -25,7 +25,7 @@ import { OPTION_IDS, type Fen } from '@core/types';
 import { optionStates, optionsOf } from '@core/look';
 import { analyse } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
-import { fenOf, playEnd, toMove } from '@core/play';
+import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
 
@@ -141,8 +141,13 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const sessionView = sessionScene(session);
   const scene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
   const names = !!player && showsSquareNames(player);
+  // While playing, the box line says how much the box changed since the child's previous turn.
+  const before = play.game && scene.data.box ? previousTurn(play.game) : null;
+  const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
   const boxLine = session.look.box
-    ? <p data-box-count className="font-black">{scene.data.box ? t('boxCount', { count: scene.data.box.cells.length }) : t('boxNone')}</p>
+    ? <p data-box-count className="font-black">{scene.data.box
+      ? (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
+      : t('boxNone')}</p>
     : null;
   const canPlay = !!fen && judgeable(fen as Fen);
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);

@@ -12,7 +12,7 @@ import { useT } from '../i18n';
 import { PIECES } from './pieces';
 import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
-import { Fence } from './layers/Fence';
+import { BoxWalls } from './layers/BoxWalls';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -136,9 +136,9 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
         ))}
       </div>
       )}
-      {boxed.size > 0 && !diamond && (
+      {look.box && scene.data.box && !diamond && (
         <svg data-layer="box" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
-          <Fence cells={[...boxed] as Square[]} flip={flip} />
+          <BoxWalls box={scene.data.box} xy={xy} />
         </svg>
       )}
       {overlay && !diamond && (

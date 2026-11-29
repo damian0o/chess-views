@@ -52,6 +52,11 @@ rook-mate:
   name: Mat wieżą
   note: "Król i wieża przeciw królowi. Odetnij króla wieżą, potem zepchnij go
     do brzegu swoim królem. Zagraj z komputerem i patrz, jak pudełko maleje."
+queen-rook-mate:
+  name: "Hetman i wieża: mat w 3"
+  note: "Mat w trzech ruchach. Biały król stoi na środku i też jest ścianą: między
+    królami jest ziemia niczyja. Ale zasłania wieży i hetmanowi linie, a przez te
+    dziury czarny król może uciec. Zamknij dziury i dokończ mata."
 king-in-front:
   name: Król przed swoim pionkiem
   note: "Biały król stoi dwa pola przed swoim pionkiem, więc białe wygrywają,

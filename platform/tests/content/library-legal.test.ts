@@ -14,6 +14,6 @@ describe('library positions', () => {
     expect(bad).toEqual([]);
   });
   test('the two mates open on the box and the king houses', () => {
-    for (const id of ['queen-mate', 'rook-mate']) expect(LIBRARY.find((e) => e.id === id)?.look).toEqual({ pieces: 'pieces', strategy: 'kings', box: true });
+    for (const id of ['queen-mate', 'rook-mate', 'queen-rook-mate']) expect(LIBRARY.find((e) => e.id === id)?.look).toEqual({ pieces: 'pieces', strategy: 'kings', box: true });
   });
 });

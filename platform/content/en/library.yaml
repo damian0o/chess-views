@@ -51,6 +51,11 @@ rook-mate:
   name: Rook mate
   note: "King and rook against king. Cut the king off with the rook, then push it
     to the edge with your own king. Play the computer and watch the box shrink."
+queen-rook-mate:
+  name: "Queen and rook: mate in 3"
+  note: "Mate in three. The white king stands in the middle and is a wall too:
+    between the kings lies no man's land. But it blocks the rook's and the queen's
+    lines, and through those holes the black king can slip out. Close the holes and finish the mate."
 king-in-front:
   name: King in front of its pawn
   note: The white king stands two squares ahead of its pawn, so White wins whoever

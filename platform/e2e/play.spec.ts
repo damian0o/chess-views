@@ -11,7 +11,7 @@ test('the queen mate opens on its box and can be played against the computer', a
   const count = page.locator('[data-box-count]');
   await expect(count).toHaveText(/Pudełko: \d+ pól/);
   await expect(page.locator('[data-house]').first()).toBeVisible();   // the king houses are on with the box
-  expect(await page.locator('[data-fence]').count()).toBeGreaterThan(0);
+  expect(await page.locator('[data-wall]').count()).toBeGreaterThan(0);
   const before = await page.locator('[data-box]').count();
   await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
   await page.getByRole('gridcell', { name: /^d1\b/ }).click();
@@ -20,4 +20,19 @@ test('the queen mate opens on its box and can be played against the computer', a
   await expect(page.getByText('Twój ruch: dotknij bierki, potem pola.')).toBeVisible();
   expect(await page.locator('[data-box]').count()).toBeLessThan(before);
   await expect(page).toHaveURL(/#\/position\/queen-mate\?strategy=kings&box=1$/);
+});
+
+test('the queen and rook mate shows the white king\'s wall, the holes it makes and the escape route', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto('./#/position/queen-rook-mate');
+  const note = page.getByRole('dialog');
+  await expect(note.getByRole('heading', { name: 'Hetman i wieża: mat w 3' })).toBeVisible();
+  await note.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(page.locator('[data-box-count]')).toHaveText('Pudełko: 26 pól');
+  await expect(page.locator('[data-guard="e3"]')).toBeAttached();
+  expect(await page.locator('[data-hole]').count()).toBe(2);
+  expect(await page.locator('[data-escape]').count()).toBe(6);
+  expect(await page.locator('[data-no-mans-land]').count()).toBe(3);
+  await page.locator('[data-square="a1"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath('queen-rook-mate.png') });
 });
