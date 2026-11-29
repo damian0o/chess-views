@@ -65,7 +65,7 @@ export type AgedText = z.infer<typeof AgedTextSchema>;
 // ---------- scenes ----------
 
 /** The box's hints: switches under the board, not picker options. */
-export const BOX_HINTS = ['push', 'gain', 'opp', 'stale', 'mate', 'plan', 'dtm', 'dtme'] as const;
+export const BOX_HINTS = ['push', 'gain', 'opp', 'stale', 'mate', 'plan', 'dtm', 'dtme', 'wall'] as const;
 export type BoxHint = typeof BOX_HINTS[number];
 
 export const OptionIdSchema = z.enum(OPTION_IDS);
@@ -86,6 +86,7 @@ export const BoardLookSchema = z.object({
   plan: z.boolean().optional(),
   dtm: z.boolean().optional(),
   dtme: z.boolean().optional(),
+  wall: z.boolean().optional(),
   diamond: z.boolean().optional(),
   engine: z.boolean().optional(),
 }).refine((l) => !(l.diamond && (l.moves || l.strategy || l.box)), 'a drawing cannot be on the diamond');

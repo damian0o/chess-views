@@ -280,6 +280,9 @@ describe('Plan: the engine\'s next moves on the board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
     // The fake engine answers with the first legal move: one step, by the queen or the king.
     await waitFor(() => expect(document.querySelector('[data-plan-step="1"]')).not.toBeNull());
+    // Only the first move on the board; the plan in words under it.
+    expect(document.querySelectorAll('[data-plan-step]')).toHaveLength(1);
+    expect(document.querySelector('[data-plan-line]')?.textContent).toMatch(/^Plan: 1\. /);
     expect(screen.getByText(/^(Teraz hetman: zmniejsz pudełko\.|Hetman trzyma pudełko: teraz idź królem\.)$/)).toBeTruthy();
   });
 });
@@ -330,5 +333,16 @@ describe('Obszary: areas as in go', () => {
     expect(document.querySelector('[data-area-owner="b"][data-area-square="e5"]')).not.toBeNull();
     expect(document.querySelectorAll('[data-area-border]').length).toBeGreaterThan(0);
     expect(screen.getByText(/^Białe: \d+ · Czarne: \d+ · Sporne: \d+$/)).toBeTruthy();
+  });
+});
+
+describe('Mur: the wall the pieces build together', () => {
+  test('the squares just outside the box that shut the king in get bricks; the white king and the queen join up', async () => {
+    // The user's board: queen f2, rook h3, king d3 against king e6.
+    await open({ fen: '8/8/4k3/8/8/3K3R/5Q2/8 w - - 0 1', box: '1', wall: '1' });
+    const bricks = [...document.querySelectorAll('[data-wall-square]')].map((e) => e.getAttribute('data-wall-square'));
+    expect(bricks).toContain('e4');   // the king's house
+    expect(bricks).toContain('f6');   // the queen's file
+    expect(bricks).not.toContain('e6');
   });
 });

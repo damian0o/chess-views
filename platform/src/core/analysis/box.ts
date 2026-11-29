@@ -16,6 +16,8 @@ export type KingBox = {
   noMansLand: Square[];
   /** Attacking pieces next to the lone king that nothing defends: it can take them. */
   hanging: Square[];
+  /** The wall: squares just outside the box (a king step from it) that shut the king in, whoever guards them. */
+  wall: Square[];
 };
 
 /**
@@ -127,5 +129,10 @@ export function kingBox(board: Board): KingBox | null {
     const defended = others.some((row, ri) => row.some((x, ci) => x?.color === them && attacksFrom(others, ri, ci).some(([a, b]) => a === r && b === c)));
     if (!defended) hanging.push(squareName(r, c));
   }
-  return { king: king.square, color, cells: out, escape, lines, guard, noMansLand, hanging };
+  const wallSquares: Square[] = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = squareName(r, c);
+    if (!escapes.has(sq) && !out.includes(sq) && touches(r, c)) wallSquares.push(sq);
+  }
+  return { king: king.square, color, cells: out, escape, lines, guard, noMansLand, hanging, wall: wallSquares };
 }

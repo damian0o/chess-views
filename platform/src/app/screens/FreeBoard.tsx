@@ -27,6 +27,7 @@ import { analyse, boardFromFen, kingBox } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { loadGame } from '@core/chess/rules';
+import { formatSan } from '@core/chess/san';
 import { boxGains, kingStepsToHelp, mateMoves, planOf, type BoxGain } from '@core/boxhints';
 import { usePlanLine } from '../board/usePlan';
 import { useMateCounts } from '../board/useMateCounts';
@@ -170,6 +171,11 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     : { tone: 'draw' as const, emoji: '🤝', text: t(ended.kind === 'stalemate' ? 'playStalemate' : ended.reason === 'fifty' ? 'playDrawFifty' : 'playDrawMaterial') }) : null;
   // The engine's plan, only on the boxing side's turn and never while the computer thinks.
   const plan = planLine ? planOf(planLine.fen, planLine.pv) : null;
+  // The plan in words: 1. Wh6 Kd7 2. Wf6 …, numbered from the position's own move number.
+  const planWords = (sans: string[]) => {
+    const no = Number(scene.fen.split(' ')[5] ?? 1) || 1;
+    return sans.map((san, i) => `${i % 2 === 0 ? `${no + i / 2}. ` : ''}${formatSan(san, player?.locale ?? 'pl')}`).join(' ');
+  };
   const planText = plan?.first ? (plan.first === 'k'
     ? t(plan.holder === 'r' ? 'planKingR' : 'planKingQ')
     : t(plan.holder === 'r' ? 'planMoveR' : 'planMoveQ')) : null;
@@ -177,7 +183,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // While playing, the box line says how much the box changed since the child's previous turn.
   const before = play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
-  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate', plan: 'hintPlan', dtm: 'hintDtm', dtme: 'hintDtmEngine' };
+  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate', plan: 'hintPlan', dtm: 'hintDtm', dtme: 'hintDtmEngine', wall: 'hintWall' };
   const boxLine = session.look.box
     ? (
       <div className="flex flex-wrap items-center gap-2">
@@ -185,6 +191,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           ? ended?.kind === 'mate' ? t('boxMated') : (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
           : t('boxNone')}</p>
         {planText && <p data-plan-text className="w-full font-bold">{planText}</p>}
+        {plan && plan.sans.length > 0 && <p data-plan-line className="w-full font-bold text-ink-soft">{t('planLine', { line: planWords(plan.sans) })}</p>}
         {session.look.opp && kingSteps !== null && !ended && (
           <p data-king-steps className="w-full font-bold">{kingSteps === 0 ? t('kingHelping') : t('kingSteps', { count: kingSteps })}</p>
         )}
@@ -243,7 +250,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           <div className="relative">
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
-            tapMarks={pick.from ? { right: pick.from } : {}} picked={picked} plan={plan?.steps}
+            tapMarks={pick.from ? { right: pick.from } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
             {gameEnd && (
               // The end of the game, big and on the board, so it cannot be missed.

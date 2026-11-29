@@ -122,6 +122,8 @@ export type Plan = {
   kingRun: number;
   /** The piece holding the box (queen or rook), for the words under the board. */
   holder: PieceType | null;
+  /** The line in SAN, Black's replies included, up to the last of the steps. */
+  sans: string[];
 };
 
 /** The boxing side's next moves (up to `max`) from an engine line in UCI; empty when the other side is to move. */
@@ -129,9 +131,10 @@ export function planOf(fen: Fen, pv: readonly string[], max = 3): Plan {
   const board = boardFromFen(fen);
   const box = kingBox(board);
   const holder = box ? (board.flat().find((c) => c && c.color !== box.color && c.type !== 'k')?.type ?? null) : null;
-  const empty: Plan = { steps: [], first: null, kingRun: 0, holder };
+  const empty: Plan = { steps: [], first: null, kingRun: 0, holder, sans: [] };
   if (!box || fen.split(' ')[1] === box.color) return empty;
   const steps: PlanStep[] = [];
+  const sans: string[] = [];
   let cur = fen;
   for (let i = 0; i < pv.length && steps.length < max; i++) {
     const uci = pv[i]!;
@@ -140,11 +143,12 @@ export function planOf(fen: Fen, pv: readonly string[], max = 3): Plan {
     const next = playMove(cur, uci);
     if (!next || !piece) break;
     if (i % 2 === 0) steps.push({ n: steps.length + 1, from, to, piece });
+    sans.push(next.san);
     cur = next.fen;
   }
   let kingRun = 0;
   while (kingRun < steps.length && steps[kingRun]!.piece === 'k') kingRun++;
-  return { steps, first: steps[0]?.piece ?? null, kingRun, holder };
+  return { steps, first: steps[0]?.piece ?? null, kingRun, holder, sans };
 }
 
 /** Whether the lone king (to move in `fen`) can step next to the piece on `sq` while nothing defends it. */

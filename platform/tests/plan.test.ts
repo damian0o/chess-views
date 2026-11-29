@@ -16,6 +16,8 @@ describe('the plan from the engine\'s line', () => {
     expect(p.first).toBe('k');
     expect(p.kingRun).toBe(2);
     expect(p.holder).toBe('q');
+    // The whole line in words, with Black's replies, up to the third White move.
+    expect(p.sans).toEqual(['Kc3', 'Ka5', 'Kb3', 'Kb5', 'Qc4+']);
   });
   test('at most three steps, and it stops at the first move that does not fit the board', () => {
     expect(planOf(KQ, ['d3c3', 'b5a5', 'c3b3', 'a5b5', 'd4c4', 'b5a5', 'b3b4']).steps).toHaveLength(3);

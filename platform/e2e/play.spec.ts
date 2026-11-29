@@ -114,3 +114,12 @@ test('Mat za: tablice on the rook board: Re4 shrinks the box most but mates in 1
   await expect(page.locator('[data-gain="d2"]')).toHaveText('M14');
   await page.screenshot({ path: test.info().outputPath('rook-king.png') });
 });
+
+test('Mur and the plan in words on the user\'s queen and rook board', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto(`./#/board?fen=${encodeURIComponent('8/8/4k3/8/8/3K3R/5Q2/8 w - - 0 1')}&strategy=kings&box=1&wall=1&plan=1`);
+  await expect(page.locator('[data-wall-square="e4"]')).toBeAttached();
+  await expect(page.locator('[data-plan-line]')).toHaveText(/^Plan: 1\. /, { timeout: 20000 });
+  expect(await page.locator('[data-plan-step]').count()).toBe(1);
+  await page.screenshot({ path: test.info().outputPath('wall.png') });
+});

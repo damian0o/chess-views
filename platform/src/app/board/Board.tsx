@@ -18,6 +18,7 @@ import { Areas } from './layers/Areas';
 import { Picked, type DotGain } from './layers/Picked';
 import { boxPush, kingHelpers, mateMoves, type PlanStep } from '@core/boxhints';
 import { PlanSteps } from './layers/PlanSteps';
+import { Bricks } from './layers/Bricks';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -153,6 +154,12 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
         // Under the pieces (z-10), over the squares' own washes.
         <svg data-layer="houses" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[5] h-full w-full" aria-hidden="true">
           <Houses kings={scene.data.kings} xy={xy} />
+        </svg>
+      )}
+      {look.box && look.wall && scene.data.box && !diamond && (
+        // The wall under the pieces: bricks on every square that shuts the lone king in.
+        <svg data-layer="wall" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[6] h-full w-full" aria-hidden="true">
+          <Bricks squares={scene.data.box.wall} xy={xy} />
         </svg>
       )}
       {look.box && scene.data.box && !diamond && (
