@@ -25,12 +25,12 @@ test('a phone plays Król sam: the flash fits the screen, the answer is a tap', 
     await expect(page.getByText('Uwaga…')).toBeVisible();
     await expectFits(page);
     // The flash: the one piece on the board is the king; read its square.
-    const king = page.locator('[data-square]:has(img)');
-    await expect(king).toHaveCount(1);
-    const square = await king.getAttribute('data-square');
+    // Read it in one in-page call: the flash shrinks to under half a second by the last round.
+    const square = await (await page.waitForFunction(() => document.querySelector('[data-square]:has(img)')?.getAttribute('data-square'))).jsonValue();
     expect(square).toMatch(/^[a-h][1-8]$/);
     await expectFits(page);
     await expect(page.getByText(/^Gdzie stał/)).toBeVisible();   // the question: the flash is over
+    await expect(page.locator('[data-square]:has(img)')).toHaveCount(0);   // the piece is gone
     await expectFits(page);
     await page.locator(`[data-square="${square}"]`).click();
     await expect(page.getByText('✓')).toBeVisible();
@@ -40,11 +40,11 @@ test('a phone plays Król sam: the flash fits the screen, the answer is a tap', 
   await expect(page.getByText('10 z 10')).toBeVisible();
   await expectFits(page);
 
-  await page.reload();
   await page.goto('./#/flash');
+  await page.reload();
   const time = page.getByRole('article', { name: 'Król sam' }).getByText(/^Błysk: /);
   await expect(time).toBeVisible();
-  const seconds = parseFloat((await time.textContent())!.replace('Błysk:', '').replace('s', '').replace(',', '.'));
+  const seconds = parseFloat(/Błysk: ([\d.,]+) s/.exec((await time.textContent())!)![1].replace(',', '.'));
   expect(seconds).toBeLessThan(2);
 });
 
