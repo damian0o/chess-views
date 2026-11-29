@@ -9,8 +9,7 @@ import { TopBar } from '../ui/TopBar';
 import { LessonCard } from './LessonCard';
 import { PositionList, entryHref } from './PositionList';
 import { ROOM_NAME } from './names';
-
-const ENDGAME_FLASH_SETS = ['kqk-where', 'krk-where', 'kpk-where', 'win-or-draw'] as const;
+import { ENDGAME_FLASH_SETS } from '../flash/shared';
 
 /** #/room/<id>: a room's lessons, then its positions; family chips filter both and list the family elsewhere. */
 export function RoomScreen({ id }: { id: string }) {

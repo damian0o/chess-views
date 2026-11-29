@@ -4,6 +4,7 @@ import { useApp } from '../appStore';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
 import { TopBar } from '../ui/TopBar';
+import { seconds } from './shared';
 
 /** #/flash: every set with its flash time, the recommended one marked, and a Start button each. */
 export function FlashHome() {
@@ -12,10 +13,9 @@ export function FlashHome() {
   const locale = useApp((s) => s.player?.locale) ?? 'pl';
   const state = useApp((s) => s.flashState)();
   const rec = recommended(state.sets);
-  const seconds = (ms: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 0 }).format(ms / 1000);
   const time = (id: SetId) => {
     const s = state.sets[id] ?? initialSetState(id);
-    return flashes(s, id) ? t('flashTime', { s: seconds(s.ms) }) : t('flashNoFlash');
+    return flashes(s, id) ? t('flashTime', { s: seconds(s.ms, locale) }) : t('flashNoFlash');
   };
   return (
     <>
