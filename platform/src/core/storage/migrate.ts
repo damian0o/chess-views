@@ -52,6 +52,7 @@ function repair(raw: unknown): Profile | null {
     for (const [k, v] of Object.entries(r.progress)) { const p = entry.safeParse(v); if (p.success) progress[k] = p.data; }
   }
   const name = pick(S.name, r.name, undefined);
+  const lastLesson = pick(S.lastLesson, r.lastLesson, undefined);
   const out = {
     version: 4 as const, id: r.id, ...(name ? { name } : {}), age,
     experience: pick(S.experience, r.experience, 'basic'),
@@ -62,6 +63,7 @@ function repair(raw: unknown): Profile | null {
     progress,
     unlocked: r.version === 3 || r.version === 4 ? pick(S.unlocked, r.unlocked, []) : optionsOfLayers(r.unlockedLayers),
     avatar: pick(S.avatar, r.avatar, 'violet'),
+    ...(lastLesson ? { lastLesson } : {}),
     flash: repairFlash(r.flash),
   };
   const p = ProfileSchema.safeParse(out);

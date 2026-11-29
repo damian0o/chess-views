@@ -140,6 +140,11 @@ describe('profile version 4', () => {
     expect(p.name).toBe('Ola');
     expect(p.progress).toEqual(v3.progress);
   });
+  test('a repaired profile keeps its last lesson', () => {
+    const raw = { ...v3, version: 4, lastLesson: 'scholars-mate', flash: { round: 'x' } };
+    expect(migrateProfile(raw)!.lastLesson).toBe('scholars-mate');
+    expect(migrateProfile({ ...raw, lastLesson: 7 })!.lastLesson).toBeUndefined();
+  });
   test('export and import carry flash', async () => {
     const s = createLocalProfileStore(memory());
     const p = { ...defaultProfile(), id: 'kid-7', flash: { ...EMPTY_FLASH, round: 7 } };
