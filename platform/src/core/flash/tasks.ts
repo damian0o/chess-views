@@ -145,7 +145,7 @@ export function taskFromKey(key: string, content: FlashContent): FlashTask | nul
   const rest = new Map(pieces);
   rest.delete(square);
   const after = `${placement(rest)} ${parsed.rest}` as Fen;
-  const hint = id === 'kpk-where' ? pawnSquare(square, toMove, find(pieces, 'k', 'b')!) : [square];
+  const hint = id === 'kpk-where' ? [square, ...pawnSquare(square, toMove, find(pieces, 'k', 'b')!).filter((s) => s !== square)] : [square];
   return { key, set: id, fen: fen as Fen, after, toMove, ask: { kind: 'where', square, piece: { ...piece } }, hint };
 }
 

@@ -60,6 +60,15 @@ describe('generated tasks', () => {
       }
     });
   }
+  test('kpk-where: the hint frames the asked pawn first, then the square of the pawn', () => {
+    const t = taskFromKey('kpk-where|8/8/8/8/k7/8/4P3/4K3 b - - 0 1|e2', content)!;
+    expect(t.hint[0]).toBe('e2');
+    for (const u of make('kpk-where', 200, 4)) {
+      const ask = u.ask as Extract<FlashTask['ask'], { kind: 'where' }>;
+      expect(u.hint[0]).toBe(ask.square);
+      expect(u.hint.filter((s) => s === ask.square)).toHaveLength(1);
+    }
+  });
   test('where endgames have Black to move', () => {
     for (const set of ['kqk-where', 'krk-where'] as const) for (const t of make(set)) {
       expect(t.toMove).toBe('b');
