@@ -4,6 +4,7 @@
  * (blocked, private mode) behaves as empty with writes dropped. Loading never throws.
  */
 import { ProfileSchema, type AgeBand, type Avatar, type Locale, type Profile } from '../types';
+import { EMPTY_FLASH } from '../flash/types';
 import { lookForAge, migrateProfile } from './migrate';
 import { EXPORT_FORMAT, type ProfileStore, type ProfileSummary, type StorageLike } from './store';
 
@@ -21,8 +22,8 @@ const newId = (): string => {
 export function defaultProfile(opts: { name?: string; age?: AgeBand; locale?: Locale; avatar?: Avatar } = {}): Profile {
   const age = opts.age ?? 'kids';
   return {
-    version: 3, id: newId(), ...(opts.name ? { name: opts.name } : {}), age, experience: 'basic', locale: opts.locale ?? 'pl',
-    theme: { family: lookForAge(age), mode: 'system' }, pieceStyle: 'images', progress: {}, unlocked: [], avatar: opts.avatar ?? 'violet',
+    version: 4, id: newId(), ...(opts.name ? { name: opts.name } : {}), age, experience: 'basic', locale: opts.locale ?? 'pl',
+    theme: { family: lookForAge(age), mode: 'system' }, pieceStyle: 'images', progress: {}, unlocked: [], avatar: opts.avatar ?? 'violet', flash: EMPTY_FLASH,
   };
 }
 

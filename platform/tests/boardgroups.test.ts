@@ -141,13 +141,13 @@ describe('old profiles', () => {
   test('Review Focus 2: a v2 profile with old layer names becomes v3', () => {
     const v2 = { version: 2, avatar: 'violet', id: 'p1', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: {}, unlockedLayers: ['pieces', 'shapes', 'roads'] };
     const p = migrateProfile(v2)!;
-    expect(p.version).toBe(3);
+    expect(p.version).toBe(4);
     expect(p.unlocked).toEqual(['blocks', 'roads']);
   });
   test('a broken v2 profile is repaired into v3', () => {
     const v2 = { version: 2, id: 'p1', age: 'kids', locale: 'xx', unlockedLayers: ['pieces', 'kings', 'bogus'] };
     const p = migrateProfile(v2)!;
-    expect(p.version).toBe(3);
+    expect(p.version).toBe(4);
     expect(p.unlocked).toEqual(['kings']);
   });
 });

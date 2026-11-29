@@ -4,6 +4,8 @@
  * are defined once here and imported everywhere else.
  */
 import { z } from 'zod';
+import { FlashStateSchema } from './flash/types';
+export { EMPTY_FLASH, SET_IDS, type FlashState, type SetId, type SetState, type TaskHistory } from './flash/types';
 
 // ---------- lists defined once ----------
 
@@ -187,6 +189,8 @@ const profileFields = {
 export const ProfileV1Schema = z.object({ version: z.literal(1), ...profileFields, unlockedLayers: z.array(z.string()) });
 /** Version 2: an avatar, unlocked views still as layer names. Read only to migrate. */
 export const ProfileV2Schema = z.object({ version: z.literal(2), ...profileFields, unlockedLayers: z.array(z.string()), avatar: AvatarSchema });
-/** The current profile: unlocked board look options. */
-export const ProfileSchema = z.object({ version: z.literal(3), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema });
+/** Version 3: unlocked board look options, no flash state. Read only to migrate. */
+export const ProfileV3Schema = z.object({ version: z.literal(3), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema });
+/** The current profile: adds the Błysk flash state. */
+export const ProfileSchema = z.object({ version: z.literal(4), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema, flash: FlashStateSchema });
 export type Profile = z.infer<typeof ProfileSchema>;

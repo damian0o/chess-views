@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createLocalProfileStore, defaultProfile, lookForAge, migrateProfile, type StorageLike } from '@core/storage/index';
 import { ProfileSchema } from '@core/types';
+import { EMPTY_FLASH } from '@core/flash/types';
 
 const memory = (init: Record<string, string> = {}): StorageLike & { data: Record<string, string> } => {
   const data = { ...init };
@@ -105,3 +106,45 @@ describe('LocalProfileStore', () => {
   });
 });
 
+
+describe('profile version 4', () => {
+  const v3 = { version: 3, avatar: 'violet', id: 'p3', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: { 'scholars-mate': { reachedStep: 's03-roads', done: false } }, unlocked: ['roads'] };
+  test('a new profile has an empty flash state', () => {
+    const p = defaultProfile();
+    expect(p.version).toBe(4);
+    expect(p.flash).toEqual(EMPTY_FLASH);
+  });
+  test('a version 3 profile migrates with an empty flash and keeps everything else', () => {
+    const p = migrateProfile(v3)!;
+    expect(p.version).toBe(4);
+    expect(p.progress).toEqual(v3.progress);
+    expect(p.unlocked).toEqual(['roads']);
+    expect(p.flash).toEqual(EMPTY_FLASH);
+  });
+  test('v1 and v2 profiles reach version 4', () => {
+    const v2 = { version: 2, avatar: 'violet', id: 'p2', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: {}, unlockedLayers: ['pieces', 'shapes'] };
+    const { avatar: _avatar, ...rest } = v2;
+    const v1 = { ...rest, version: 1, id: 'p1' };
+    for (const raw of [v2, v1]) {
+      const p = migrateProfile(raw)!;
+      expect([p.version, p.flash]).toEqual([4, EMPTY_FLASH]);
+    }
+  });
+  test('a bad flash entry is dropped, the rest kept', () => {
+    const task = { seen: 2, streak: 1, lastRtMs: 900, lastRound: 3, dueRound: 5 };
+    const raw = { ...v3, version: 4, name: 'Ola', flash: { round: 4, sets: { 'king-alone': { ms: 900, bestMs: 800, rounds: 3 }, nope: { ms: 1 }, 'one-piece': { ms: 'x' } }, tasks: { good: task, bad: { seen: -1 } } } };
+    const p = migrateProfile(raw)!;
+    expect(p.flash.sets).toEqual({ 'king-alone': { ms: 900, bestMs: 800, rounds: 3 } });
+    expect(p.flash.tasks).toEqual({ good: task });
+    expect(p.flash.round).toBe(4);
+    expect(p.name).toBe('Ola');
+    expect(p.progress).toEqual(v3.progress);
+  });
+  test('export and import carry flash', async () => {
+    const s = createLocalProfileStore(memory());
+    const p = { ...defaultProfile(), id: 'kid-7', flash: { ...EMPTY_FLASH, round: 7 } };
+    await s.save(p);
+    const back = await s.import(await s.export('kid-7'));
+    expect(back.flash.round).toBe(7);
+  });
+});
