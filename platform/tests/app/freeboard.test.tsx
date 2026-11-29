@@ -78,11 +78,11 @@ describe('free board', () => {
     expect(screen.queryAllByRole('img', { name: /biał|czarn/ })).toHaveLength(0);
     expect(document.querySelector('[data-square="e1"] span:not([data-square-name])')?.textContent).toBe('K');
   });
-  test('all thirteen look options in the picker', async () => {
+  test('all fourteen look options in the picker', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/board' });
     await screen.findByRole('group', { name: 'Bierki' });
-    expect(document.querySelectorAll('[data-option]')).toHaveLength(13);
+    expect(document.querySelectorAll('[data-option]')).toHaveLength(14);
   });
   test('copy link writes the address to the clipboard', async () => {
     const write = vi.fn(async () => {});

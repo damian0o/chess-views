@@ -312,3 +312,14 @@ describe('better move hints', () => {
     expect(screen.getByText('Biały król potrzebuje 2 ruchów, żeby pomóc.')).toBeTruthy();
   });
 });
+
+describe('Obszary: areas as in go', () => {
+  test('a picker option in the Strategia row; the board shows the areas and the line counts them', async () => {
+    await open({ fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1', strategy: 'areas' });
+    expect(document.querySelector('[data-layer="areas"]')).not.toBeNull();
+    expect(document.querySelector('[data-area-owner="w"][data-area-square="e4"]')).not.toBeNull();
+    expect(document.querySelector('[data-area-owner="b"][data-area-square="e5"]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-area-border]').length).toBeGreaterThan(0);
+    expect(screen.getByText(/^Białe: \d+ · Czarne: \d+ · Sporne: \d+$/)).toBeTruthy();
+  });
+});

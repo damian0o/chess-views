@@ -248,6 +248,9 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
               </div>
             )}
           </div>
+          {session.look.strategy === 'areas' && scene.data.areas && (
+            <p data-areas-count className="font-black">{t('areasCount', { w: scene.data.areas.counts.w, b: scene.data.areas.counts.b, none: scene.data.areas.counts.none })}</p>
+          )}
           {(boxLine || playing || canPlay) && (
             // Right under the board, so nothing needs scrolling: the box count and the game's controls.
             <div data-under-board className="flex flex-col gap-2">

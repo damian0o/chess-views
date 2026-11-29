@@ -19,6 +19,7 @@ export const OPTIONS: Record<OptionId, OptionInfo> = {
   knight: { group: 'moves', label: 'optKnight', legend: 'legendKnight', always: false },
   territory: { group: 'strategy', label: 'optTerritory', legend: 'legendTerritory', always: false },
   kings: { group: 'strategy', label: 'optKings', legend: 'legendKings', always: false },
+  areas: { group: 'strategy', label: 'optAreas', legend: 'legendAreas', always: false },
   box: { group: 'strategy', label: 'optBox', legend: 'legendBox', always: false },
   diamond: { group: 'board', label: 'optDiamond', legend: 'legendDiamond', always: false },
   flip: { group: 'board', label: 'optFlip', always: true },

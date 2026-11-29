@@ -4,7 +4,8 @@ import { mateIn } from '@core/boxhints';
 import type { Fen, Square } from '@core/types';
 import { useEngine } from '../engine';
 
-const DEPTH = 12;
+/** Long mates (a rook mate can take 16 moves) need a deep search; a fixed time per move keeps it bounded. */
+const MOVETIME_MS = 500;
 
 /**
  * Mate in N after each move from `from` to `tos` in `fen`, one engine search per move, one after another.
@@ -26,7 +27,7 @@ export function useMateCounts(fen: Fen | null, from: Square | null, tos: readonl
         if (after.status === 'mate') n = 1;
         else if (after.status === 'stalemate') n = null;
         else {
-          const a = await analyse(after.fen, { depth: DEPTH, multipv: 1 }, c.signal).catch(() => null);
+          const a = await analyse(after.fen, { movetimeMs: MOVETIME_MS, multipv: 1 }, c.signal).catch(() => null);
           if (c.signal.aborted) return;
           n = a?.lines[0] ? mateIn(a.lines[0].score) : null;
         }

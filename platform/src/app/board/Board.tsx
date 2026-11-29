@@ -14,6 +14,7 @@ import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
 import { Houses } from './layers/Houses';
+import { Areas } from './layers/Areas';
 import { Picked, type DotGain } from './layers/Picked';
 import { boxPush, kingHelpers, mateMoves, type PlanStep } from '@core/boxhints';
 import { PlanSteps } from './layers/PlanSteps';
@@ -142,6 +143,11 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
           </div>
         ))}
       </div>
+      )}
+      {look.strategy === 'areas' && scene.data.areas && !diamond && (
+        <svg data-layer="areas" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[5] h-full w-full" aria-hidden="true">
+          <Areas areas={scene.data.areas} xy={xy} />
+        </svg>
       )}
       {look.strategy === 'kings' && scene.data.kings && !diamond && (
         // Under the pieces (z-10), over the squares' own washes.

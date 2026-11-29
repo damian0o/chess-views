@@ -84,3 +84,20 @@ test('Plan: the real engine numbers White\'s next moves', async ({ page }) => {
   expect(await page.locator('[data-plan-step] image').count()).toBe(steps);
   await page.screenshot({ path: test.info().outputPath('plan.png') });
 });
+
+test('Obszary on the user\'s queen board', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto(`./#/board?fen=${encodeURIComponent('k7/3Q4/8/8/8/8/8/4K3 w - - 0 1')}&strategy=areas`);
+  await expect(page.locator('[data-areas-count]')).toHaveText(/^Białe: \d+ · Czarne: \d+ · Sporne: \d+$/);
+  await page.screenshot({ path: test.info().outputPath('areas.png') });
+});
+
+test('the rook board: ⚠ on Re4 and how many moves the king needs to help', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto(`./#/board?fen=${encodeURIComponent('8/8/8/2k5/R7/8/8/4K3 w - - 0 1')}&box=1&gain=1&opp=1`);
+  await expect(page.locator('[data-king-steps]')).toHaveText('Biały król potrzebuje 2 ruchów, żeby pomóc.');
+  await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
+  await page.getByRole('gridcell', { name: /^a4\b/ }).click();
+  await expect(page.locator('[data-gain="e4"]')).toContainText('⚠');
+  await page.screenshot({ path: test.info().outputPath('rook.png') });
+});

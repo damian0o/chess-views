@@ -19,7 +19,7 @@ describe('the free board look', () => {
   test('every option is shown and none is locked', async () => {
     await open({ fen: SCHOLAR });
     const ids = [...document.querySelectorAll('[data-option]')].map((o) => o.getAttribute('data-option'));
-    expect(ids).toEqual(['pieces', 'blocks', 'hidden', 'roads', 'reach', 'knight', 'territory', 'kings', 'box', 'diamond', 'flip', 'names', 'engine']);
+    expect(ids).toEqual(['pieces', 'blocks', 'hidden', 'roads', 'reach', 'knight', 'territory', 'kings', 'areas', 'box', 'diamond', 'flip', 'names', 'engine']);
     expect(document.querySelectorAll('[data-option]:disabled')).toHaveLength(0);
     expect(screen.queryByRole('combobox')).toBeNull();
   });

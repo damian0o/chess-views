@@ -9,6 +9,7 @@ import { pieceSafety, type PieceSafety } from './safety';
 import { pins, type Pin } from './pins';
 import { batteryRays, crossings, rays, type BatteryRay, type Crossing, type Ray } from './roads';
 import { territory, type Territory } from './territory';
+import { areas, type Areas } from './areas';
 import { kingBox, type KingBox } from './box';
 import { diamondRows, type DiamondCell } from './diamond';
 import { pawnGuards, roadRings, type PawnGuard, type RoadRing } from './rings';
@@ -16,6 +17,7 @@ import { pawnGuards, roadRings, type PawnGuard, type RoadRing } from './rings';
 export * from './board';
 export * from './attacks';
 export * from './territory';
+export * from './areas';
 export * from './box';
 export * from './safety';
 export * from './mobility';
@@ -32,6 +34,7 @@ export * from './rings';
 /** What `analyse` computed, one field per layer; a field is present only when its layer was asked for. */
 export type LayerData = {
   territory?: Territory;
+  areas?: Areas;
   reach?: Mobility;
   roads?: { rays: Ray[]; batteries: BatteryRay[]; crossings: Crossing[]; rings: RoadRing[]; pawnGuards: PawnGuard[] };
   kings?: KingHouses;
@@ -55,6 +58,7 @@ export function analyse(fen: Fen, look: BoardLook): LayerData {
   const board = boardFromFen(fen);
   const want = new Set<string>([look.moves, look.strategy, look.pieces === 'blocks' ? 'shapes' : undefined, look.diamond ? 'diamond' : undefined, look.box ? 'box' : undefined].filter((x): x is string => !!x));
   const out: LayerData = {};
+  if (want.has('areas')) out.areas = areas(board);
   if (want.has('territory')) {
     out.territory = territory(board);
     out.safety = pieceSafety(board);
