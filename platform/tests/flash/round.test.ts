@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'vitest';
+import { answerTask, currentTask, finishRound, startRound, type FlashRound } from '@core/flash/round';
+import type { FlashContent } from '@core/flash/tasks';
+import { EMPTY_FLASH, type FlashState } from '@core/flash/types';
+import { seeded } from '@core/random';
+
+const content: FlashContent = { positions: [] };
+const play = (r: FlashRound, rights: boolean[], rand = seeded(1)) =>
+  rights.reduce((acc, right) => answerTask(acc, right, 1000, rand), r);
+
+describe('round', () => {
+  test('a round ends after 10 answers (right or wrong)', () => {
+    for (const right of [true, false]) {
+      let r = startRound(EMPTY_FLASH, 'one-piece', content, 5);
+      expect(currentTask(r)).not.toBeNull();
+      r = play(r, Array<boolean>(9).fill(right));
+      expect(currentTask(r)).not.toBeNull();
+      r = play(r, [right]);
+      expect(r.answers).toHaveLength(10);
+      expect(currentTask(r)).toBeNull();
+    }
+  });
+
+  test('a wrong task comes back 2–4 tasks later', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const r0 = startRound(EMPTY_FLASH, 'one-piece', content, seed);
+      const first = currentTask(r0)!;
+      const r1 = answerTask(r0, false, 1000, seeded(seed));
+      const again = r1.queue.findIndex((t, i) => i > 0 && t.key === first.key);
+      expect(again).toBeGreaterThanOrEqual(2);
+      expect(again).toBeLessThanOrEqual(4);
+      expect(r0.queue).toHaveLength(r1.queue.length - 1);
+    }
+  });
+
+  test('the flash time used for the next task follows the last answer', () => {
+    const r0 = startRound(EMPTY_FLASH, 'one-piece', content, 2);
+    expect(r0.setState.ms).toBe(2000);
+    expect(answerTask(r0, true, 900, seeded(1)).setState.ms).toBe(1700);
+    expect(answerTask(r0, false, 900, seeded(1)).setState.ms).toBe(2500);
+  });
+
+  test('a round that runs out of tasks is over', () => {
+    const r = startRound(EMPTY_FLASH, 'one-piece', content, 3);
+    expect(currentTask({ ...r, queue: [] })).toBeNull();
+  });
+});
+
+describe('finishRound', () => {
+  test('increases round and rounds, records every answer, leaves other sets and the input state alone', () => {
+    const other = { ms: 900, bestMs: 800, rounds: 7 };
+    const state: FlashState = { round: 3, sets: { 'king-alone': other }, tasks: {} };
+    const before = structuredClone(state);
+    let r = startRound(state, 'one-piece', content, 4);
+    const first = currentTask(r)!;
+    r = answerTask(r, false, 1200, seeded(1));
+    r = play(r, Array<boolean>(9).fill(true));
+    const next = finishRound(state, r);
+    expect(state).toEqual(before);
+    expect(next.round).toBe(4);
+    expect(next.sets['one-piece']?.rounds).toBe(1);
+    expect(next.sets['king-alone']).toEqual(other);
+    expect(next.tasks[first.key]).toMatchObject({ seen: 2, lastRound: 3 });
+    expect(Object.keys(next.tasks).length).toBeGreaterThan(0);
+  });
+});
