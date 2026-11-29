@@ -46,9 +46,9 @@ test('the box hints: an arrow to the edge, the king\'s square, and how much each
   await addPlayer(page, 'Ola');
   await page.goto('./#/position/queen-mate');
   await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();
-  for (const n of ['Kierunek', 'Ile mniej', 'Pole króla']) await page.getByRole('button', { name: n }).click();
+  for (const n of ['Kierunek', 'Ile mniej', 'Twój król']) await page.getByRole('button', { name: n }).click();
   await expect(page.locator('[data-push]')).toBeAttached();
-  await expect(page.locator('[data-opposition]')).toBeAttached();
+  await expect(page.locator('[data-king-spot]').first()).toBeAttached();
   await expect(page).toHaveURL(/push=1&gain=1&opp=1/);
   await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
   await page.getByRole('gridcell', { name: /^d1\b/ }).click();

@@ -1,6 +1,6 @@
 /**
  * Hints for the lone king's box: which way to push the king (to the nearest edge inside the box), where the
- * attacking king stands to push it (opposition), and how much each move of a picked piece shrinks the box.
+ * attacking king can stand to push it, and how much each move of a picked piece shrinks the box.
  */
 import { boardFromFen, kingBox, type Board, type KingBox } from './analysis/index';
 import { loadGame, playMove } from './chess/rules';
@@ -11,8 +11,11 @@ export type BoxPush = {
   edge: Edge;
   /** The nearest box square on that edge; null when the king is on it already. */
   to: Square | null;
-  /** Two squares behind the king, facing it, where the attacking king pushes it; null when off the board or taken. */
-  opposition: Square | null;
+  /**
+   * Where the attacking king helps push: the three squares two steps behind the lone king (facing it, and one
+   * to each side), leaving out squares off the board or taken by a piece other than that king.
+   */
+  helpers: Square[];
 };
 export type BoxGain = { to: Square; size: number; delta: number; warn?: 'hanging' | 'stalemate' };
 
@@ -52,9 +55,12 @@ export function boxPush(board: Board, box: KingBox): BoxPush | null {
   const pick = best[0];
   if (!pick) return null;
   const [sr, sc] = STEP[pick.edge];
-  const opp: RC = [king[0] - 2 * sr, king[1] - 2 * sc];
-  const oppFree = opp[0] >= 0 && opp[0] < 8 && opp[1] >= 0 && opp[1] < 8 && (!board[opp[0]]![opp[1]] || board[opp[0]]![opp[1]]!.type === 'k');
-  return { edge: pick.edge, to: pick.d === 0 ? null : name(pick.p), opposition: oppFree ? name(opp) : null };
+  const base: RC = [king[0] - 2 * sr, king[1] - 2 * sc];
+  const helpers = [-1, 0, 1]
+    .map((k): RC => (sr !== 0 ? [base[0], base[1] + k] : [base[0] + k, base[1]]))
+    .filter(([r, c]) => r >= 0 && r < 8 && c >= 0 && c < 8 && (!board[r]![c] || (board[r]![c]!.type === 'k' && board[r]![c]!.color === them)))
+    .map(name);
+  return { edge: pick.edge, to: pick.d === 0 ? null : name(pick.p), helpers };
 }
 
 /** The box after each legal move of the piece on `from` (a piece of the side boxing a lone king). */

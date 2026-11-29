@@ -149,7 +149,8 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightS
       {look.box && scene.data.box && !diamond && (
         <svg data-layer="box" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
           <BoxWalls box={scene.data.box} xy={xy} guard={look.strategy !== 'kings'}
-            push={look.push || look.opp ? boxPush(board, scene.data.box) : null} arrow={!!look.push} opposition={!!look.opp} />
+            push={look.push || look.opp ? boxPush(board, scene.data.box) : null} arrow={!!look.push} opposition={!!look.opp}
+            kingImage={PIECES[`${scene.data.box.color === 'w' ? 'b' : 'w'}K`]} />
         </svg>
       )}
       {picked && !diamond && (

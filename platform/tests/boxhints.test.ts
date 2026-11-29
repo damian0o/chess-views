@@ -13,13 +13,13 @@ describe('which way to push the lone king', () => {
     const p = push('8/5k2/8/3Q4/8/8/8/4K3 b - - 0 1');
     expect(p.edge).toBe('n');
     expect(p.to).toBe('f8');
-    expect(p.opposition).toBe('f5');
+    expect(p.helpers).toEqual(['e5', 'f5', 'g5']);
   });
-  test('on the edge already: no arrow, but the opposition square stays', () => {
+  test('on the edge already: no arrow, but the squares for the white king stay', () => {
     const p = push('5k2/8/8/8/8/8/1R6/4K3 b - - 0 1');
     expect(p.edge).toBe('n');
     expect(p.to).toBeNull();
-    expect(p.opposition).toBe('f6');
+    expect(p.helpers).toEqual(['e6', 'f6', 'g6']);
   });
   test('a tie between edges goes away from the white king', () => {
     // Black king f6 is two steps from the top and two from the right; the white king on d8 is by the top edge.
@@ -31,6 +31,13 @@ describe('which way to push the lone king', () => {
 
 test('a box that touches no edge has no way to push', () => {
   expect(push('8/8/3Q1Q2/8/4k3/8/3Q1Q2/4K3 b - - 0 1')).toBeNull();
+});
+
+test('squares off the board or taken by another piece are left out; the white king\'s own square stays', () => {
+  // Black king h7 pushed east to the h-file: the squares two files back are f6, f7, f8; the queen stands on f6.
+  const p = push('8/7k/5Q2/8/8/8/8/K7 b - - 0 1');
+  expect(p.edge).toBe('e');
+  expect(p.helpers).toEqual(['f8', 'f7']);
 });
 
 describe('how much each move shrinks the box', () => {

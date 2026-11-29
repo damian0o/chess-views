@@ -194,16 +194,17 @@ describe('seeing the pick and the houses', () => {
 
 describe('the box hints under the board', () => {
   const PUSH = '8/5k2/8/3Q4/8/8/8/4K3 b - - 0 1';
-  test('three switches sit by the box count; Kierunek draws an arrow to the edge, Pole króla a ring for the white king', async () => {
+  test('three switches sit by the box count; Kierunek draws an arrow to the edge, Twój król the squares for the white king', async () => {
     await open({ fen: PUSH, box: '1' });
     const sw = (name: string) => screen.getByRole('button', { name });
-    for (const n of ['Kierunek', 'Ile mniej', 'Pole króla']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
+    for (const n of ['Kierunek', 'Ile mniej', 'Twój król']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
     expect(document.querySelector('[data-push]')).toBeNull();
     fireEvent.click(sw('Kierunek'));
     expect(document.querySelector('[data-push]')?.getAttribute('data-push')).toBe('f7-f8');
     expect(sw('Kierunek').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(sw('Pole króla'));
-    expect(document.querySelector('[data-opposition="f5"]')).not.toBeNull();
+    fireEvent.click(sw('Twój król'));
+    // Ghosts of the white king on every square from which it helps push, not one ring facing the black king.
+    expect([...document.querySelectorAll('[data-king-spot]')].map((g) => g.getAttribute('data-king-spot')).sort()).toEqual(['e5', 'f5', 'g5']);
   });
   test('no switches without the box', async () => {
     await open({ fen: PUSH });
