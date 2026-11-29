@@ -27,7 +27,8 @@ import { analyse } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { loadGame } from '@core/chess/rules';
-import { boxGains } from '@core/boxhints';
+import { boxGains, type BoxGain } from '@core/boxhints';
+import type { DotGain } from '../board/layers/Picked';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
 
@@ -146,7 +147,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // While playing, the box line says how much the box changed since the child's previous turn.
   const before = play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
-  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp' };
+  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale' };
   const boxLine = session.look.box
     ? (
       <div className="flex flex-wrap items-center gap-2">
@@ -167,13 +168,20 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     )
     : null;
   const canPlay = !!fen && judgeable(fen as Fen);
+  // A dot's label: Mat for a mating move, Pat for stalemate (only with its switch), else how much the box changes.
+  const dotGain = (g: BoxGain, stale: boolean): DotGain => {
+    if (g.mate) return { text: t('gainMate'), tone: 'good' };
+    if (stale && g.warn === 'stalemate') return { text: t('gainStale'), tone: 'danger' };
+    const text = g.delta < 0 ? `−${-g.delta}` : g.delta > 0 ? `+${g.delta}` : '0';
+    return g.warn === 'hanging' ? { text, tone: 'danger' } : { text };
+  };
   // The picked piece and where it can go, from the position the tap was judged on.
   const pickFen = (play.game ? fenOf(play.game) : fen) as Fen | undefined;
   const picked = pick.from && pickFen
     ? {
       from: pick.from,
       to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square),
-      ...(session.look.gain ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, g])) } : {}),
+      ...(session.look.gain ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, dotGain(g, !!session.look.stale)])) } : {}),
     }
     : undefined;
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);

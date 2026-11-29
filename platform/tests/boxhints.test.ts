@@ -51,6 +51,7 @@ describe('how much each move shrinks the box', () => {
   test('a move that leaves the queen to be taken, or gives stalemate, is marked', () => {
     expect(boxGains(Q, at('d1')).find((x) => x.to === 'd5')?.warn).toBe('hanging');
     expect(boxGains('k7/8/1K6/8/8/8/7Q/8 w - - 0 1' as Fen, at('h2')).find((x) => x.to === 'c7')?.warn).toBe('stalemate');
+    expect(boxGains('k7/8/1K6/8/8/8/7Q/8 w - - 0 1' as Fen, at('h2')).find((x) => x.to === 'h8')).toMatchObject({ mate: true, size: 0 });
     expect(boxGains('k7/8/1K6/8/8/8/7Q/8 w - - 0 1' as Fen, at('h2')).find((x) => x.to === 'h8')?.warn).toBeUndefined();
   });
   test('no lone king, or not that side\'s piece: nothing', () => {

@@ -197,7 +197,7 @@ describe('the box hints under the board', () => {
   test('three switches sit by the box count; Kierunek draws an arrow to the edge, Twój król the squares for the white king', async () => {
     await open({ fen: PUSH, box: '1' });
     const sw = (name: string) => screen.getByRole('button', { name });
-    for (const n of ['Kierunek', 'Ile mniej', 'Twój król']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
+    for (const n of ['Kierunek', 'Ile mniej', 'Twój król', 'Pat']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
     expect(document.querySelector('[data-push]')).toBeNull();
     fireEvent.click(sw('Kierunek'));
     expect(document.querySelector('[data-push]')?.getAttribute('data-push')).toBe('f7-f8');
@@ -214,7 +214,26 @@ describe('the box hints under the board', () => {
     await open({ fen: QUEEN, box: '1', gain: '1' });
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('d1');
-    expect(document.querySelector('[data-gain="d5"]')?.textContent).toBe('!');
+    // A number on every dot; a move that leaves the queen to be taken has its number in red.
+    expect(document.querySelector('[data-gain="d5"]')?.textContent).toMatch(/^[−+]?\d+$/);
+    expect(document.querySelector('[data-gain="d5"]')?.getAttribute('fill')).toBe('#dc2626');
     expect(document.querySelector('[data-gain="d3"]')?.textContent).toMatch(/^−\d+$/);
+  });
+  // The user's board: queen e7, king f5 against king h5. Qh7 and Qg5 are mate, Qf6 is stalemate.
+  const NEAR = '8/4Q3/8/5K1k/8/8/8/8 w - - 0 1';
+  test('a mating move says Mat, not a number', async () => {
+    await open({ fen: NEAR, box: '1', gain: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('e7');
+    expect(document.querySelector('[data-gain="h7"]')?.textContent).toBe('Mat');
+    expect(document.querySelector('[data-gain="g5"]')?.textContent).toBe('Mat');
+  });
+  test('stalemate is its own switch: off, the dot shows a number; on, it says Pat', async () => {
+    await open({ fen: NEAR, box: '1', gain: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('e7');
+    expect(document.querySelector('[data-gain="f6"]')?.textContent).toBe('−1');
+    fireEvent.click(screen.getByRole('button', { name: 'Pat' }));   // the queen stays picked
+    expect(document.querySelector('[data-gain="f6"]')?.textContent).toBe('Pat');
   });
 });

@@ -17,7 +17,7 @@ export type BoxPush = {
    */
   helpers: Square[];
 };
-export type BoxGain = { to: Square; size: number; delta: number; warn?: 'hanging' | 'stalemate' };
+export type BoxGain = { to: Square; size: number; delta: number; mate?: true; warn?: 'hanging' | 'stalemate' };
 
 type RC = [number, number];
 const rc = (sq: Square): RC => [8 - Number(sq[1]), sq.charCodeAt(0) - 97];
@@ -76,6 +76,6 @@ export function boxGains(fen: Fen, from: Square): BoxGain[] {
     const next = kingBox(boardFromFen(after.fen));
     const size = after.status === 'mate' ? 0 : next?.cells.length ?? 0;
     const warn = after.status === 'stalemate' ? 'stalemate' as const : next?.hanging.includes(m.to as Square) ? 'hanging' as const : undefined;
-    return { to: m.to as Square, size, delta: size - before, ...(warn ? { warn } : {}) };
+    return { to: m.to as Square, size, delta: size - before, ...(after.status === 'mate' ? { mate: true as const } : {}), ...(warn ? { warn } : {}) };
   });
 }
