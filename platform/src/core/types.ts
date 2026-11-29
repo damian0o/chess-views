@@ -155,7 +155,7 @@ export type Family = z.infer<typeof FamilySchema>;
 
 export const LessonSchema = z.object({
   id: LessonIdSchema,
-  group: z.object({ kind: z.enum(['pattern', 'strategy', 'game']), id: z.string().regex(SLUG) }),
+  group: z.object({ kind: z.enum(['pattern', 'strategy', 'game', 'endgame']), id: z.string().regex(SLUG) }),
   title: z.string().min(1),
   about: AgedTextSchema,
   game: z.string().min(1).optional(),         // the name used in recognition answers

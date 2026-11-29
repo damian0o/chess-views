@@ -8,12 +8,12 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const withPlayer = async () => { const s = makeStore(); await s.getState().addPlayer({ name: 'Ola' }); return s; };
 
 describe('positions in a room (the library, now by room)', () => {
-  test('Końcówki has its 8 positions; a search for lucena leaves one', async () => {
+  test('Końcówki has its lesson and 7 positions; a search for lucena leaves one position (and the lesson)', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/room/endgames' });
     expect(await screen.findAllByRole('article')).toHaveLength(8);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Szukaj' }), { target: { value: 'lucena' } });
-    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(2));
   });
   test('a tag chip filters, and again shows all', async () => {
     const store = await withPlayer();

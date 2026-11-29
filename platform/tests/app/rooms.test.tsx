@@ -24,8 +24,8 @@ describe('home with rooms', () => {
     expect(await text('Wzory')).toContain('Lekcje: 2 · Pozycje: 6');
     expect(await text('Partie')).toContain('Lekcje: 4');
     expect(await text('Partie')).not.toContain('Pozycje');
-    expect(await text('Końcówki')).toContain('Pozycje: 8');
-    expect(await text('Końcówki')).not.toContain('Lekcje');
+    // The queen mate board sits on its lesson's card now.
+    expect(await text('Końcówki')).toContain('Lekcje: 1 · Pozycje: 7');
   });
   test('Kontynuuj shows the lesson opened last and opens it', async () => {
     const store = await withPlayer();

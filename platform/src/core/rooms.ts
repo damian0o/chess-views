@@ -7,7 +7,7 @@ import { FAMILIES, ROOMS, type Family, type Lesson, type LessonId, type LibraryE
 export interface RoomView { id: Room; lessons: Lesson[]; positions: LibraryEntry[]; boardOf: Map<LessonId, LibraryEntry> }
 export type Elsewhere = { room: Room; kind: 'lesson' | 'position'; id: string };
 
-const KIND_ROOM: Record<Lesson['group']['kind'], Room> = { pattern: 'patterns', game: 'games', strategy: 'openings' };
+const KIND_ROOM: Record<Lesson['group']['kind'], Room> = { pattern: 'patterns', game: 'games', strategy: 'openings', endgame: 'endgames' };
 export const roomOfLesson = (l: Lesson): Room => KIND_ROOM[l.group.kind];
 
 export function familiesOfLesson(l: Lesson): Family[] {

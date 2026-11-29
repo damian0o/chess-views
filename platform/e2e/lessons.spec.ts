@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addPlayer, answerStep, nextButton, openBoard, pressNext, walkLesson } from './helpers';
 
-const LESSONS = ['scholars-mate', 'eyes-on-f7', 'opera-game-lesson', 'legal-mate', 'reti-tartakower', 'lasker-thomas'];
+const LESSONS = ['scholars-mate', 'eyes-on-f7', 'opera-game-lesson', 'legal-mate', 'reti-tartakower', 'lasker-thomas', 'queen-mate-lesson'];
 
 test('every lesson can be walked to the end and shows as finished', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the long walks run on the phone; the laptop checks layout and themes');
@@ -13,6 +13,9 @@ test('every lesson can be walked to the end and shows as finished', async ({ pag
   await expect(page.getByText(/Ukończone ✓/)).toHaveCount(2);
   await page.goto('./#/room/games');
   await expect(page.getByText(/Ukończone ✓/)).toHaveCount(4);
+  // The queen mate lesson in Końcówki shows as finished too.
+  await page.goto('./#/room/endgames');
+  await expect(page.getByText(/Ukończone ✓/)).toHaveCount(1);
 });
 
 // Review Focus 4

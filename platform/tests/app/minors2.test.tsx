@@ -53,7 +53,7 @@ describe('library', () => {
     expect(screen.getByRole('button', { name: 'studium' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'study' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'studium' }));
-    expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.getAllByRole('article')).toHaveLength(4);   // three studies, and the room's lesson, which tags do not filter
   });
 });
 

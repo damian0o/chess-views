@@ -7,8 +7,9 @@ test('open a room from home, search its positions and open one in the free board
   await expect(page).toHaveURL(/#\/room\/endgames$/);
   await expect(page.getByRole('article')).toHaveCount(8);
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('lucena');
-  await expect(page.getByRole('article')).toHaveCount(1);
-  await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
+  // The room's lesson stays; one position is left.
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await page.getByRole('article').filter({ hasText: /Most Luceny/ }).getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/position\/lucena/);
   await expect(page.getByRole('grid')).toBeVisible();
 });
