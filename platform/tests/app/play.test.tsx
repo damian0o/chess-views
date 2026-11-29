@@ -272,3 +272,14 @@ describe('a mate in one beats the other hints', () => {
     expect(document.querySelector('[data-mate-move="d7"]')).not.toBeNull();
   });
 });
+
+describe('Plan: the engine\'s next moves on the board', () => {
+  test('numbered steps and a line under the board; nothing without the switch', async () => {
+    await open({ fen: QUEEN, box: '1' });
+    expect(document.querySelector('[data-plan-step]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+    // The fake engine answers with the first legal move: one step, by the queen or the king.
+    await waitFor(() => expect(document.querySelector('[data-plan-step="1"]')).not.toBeNull());
+    expect(screen.getByText(/^(Teraz hetman: zmniejsz pudełko\.|Hetman trzyma pudełko: teraz idź królem\.)$/)).toBeTruthy();
+  });
+});

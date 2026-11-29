@@ -23,11 +23,12 @@ import { tapGuess, type GuessState } from '@core/guess';
 import type { MessageKey } from '@core/i18n/index';
 import { BOX_HINTS, OPTION_IDS, type BoxHint, type Fen } from '@core/types';
 import { optionStates, optionsOf } from '@core/look';
-import { analyse } from '@core/analysis/index';
+import { analyse, boardFromFen, kingBox } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { loadGame } from '@core/chess/rules';
-import { boxGains, mateMoves, type BoxGain } from '@core/boxhints';
+import { boxGains, mateMoves, planOf, type BoxGain } from '@core/boxhints';
+import { usePlanLine } from '../board/usePlan';
 import type { DotGain } from '../board/layers/Picked';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
@@ -137,6 +138,12 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     return () => window.removeEventListener('keydown', on);
   }, [store]);
 
+  // The engine's plan (a hook, so before the early return): only on the boxing side's turn, never while the computer thinks.
+  const planBase = session?.look.plan ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) : undefined;
+  const planBox = planBase ? kingBox(boardFromFen(planBase)) : null;
+  const planFen = planBase && planBox && !play.thinking && !(play.game && playEnd(play.game)) && planBase.split(' ')[1] !== planBox.color ? planBase : null;
+  const planLine = usePlanLine(planFen);
+
   if (!session) return null;
   const entry = session.entry ? library.find((e) => e.id === session.entry!.id) : undefined;
   // Back to the room the board was opened from; a library board opened straight from a link goes to its own room.
@@ -150,16 +157,22 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const gameEnd = play.game && ended ? (ended.kind === 'mate'
     ? (ended.winner === play.game.me ? { tone: 'won' as const, emoji: '🏆', text: t('playWon') } : { tone: 'lost' as const, emoji: '🤖', text: t('playLost') })
     : { tone: 'draw' as const, emoji: '🤝', text: t(ended.kind === 'stalemate' ? 'playStalemate' : ended.reason === 'fifty' ? 'playDrawFifty' : 'playDrawMaterial') }) : null;
+  // The engine's plan, only on the boxing side's turn and never while the computer thinks.
+  const plan = planLine ? planOf(planLine.fen, planLine.pv) : null;
+  const planText = plan?.first ? (plan.first === 'k'
+    ? t(plan.holder === 'r' ? 'planKingR' : 'planKingQ')
+    : t(plan.holder === 'r' ? 'planMoveR' : 'planMoveQ')) : null;
   // While playing, the box line says how much the box changed since the child's previous turn.
   const before = play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
-  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate' };
+  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate', plan: 'hintPlan' };
   const boxLine = session.look.box
     ? (
       <div className="flex flex-wrap items-center gap-2">
         <p data-box-count className="font-black">{scene.data.box
           ? ended?.kind === 'mate' ? t('boxMated') : (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
           : t('boxNone')}</p>
+        {planText && <p data-plan-text className="w-full font-bold">{planText}</p>}
         {scene.data.box && (session.look.opp || session.look.mate) && mateMoves(scene.fen as Fen).length > 0 && (
           <p data-mate-hint className="w-full font-black"><span aria-hidden="true">⭐ </span>{t('mateInOne')}</p>
         )}
@@ -209,14 +222,17 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           <div className="relative">
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
-            tapMarks={pick.from ? { right: pick.from } : {}} picked={picked}
+            tapMarks={pick.from ? { right: pick.from } : {}} picked={picked} plan={plan?.steps}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
             {gameEnd && (
               // The end of the game, big and on the board, so it cannot be missed.
-              <div data-game-end={gameEnd.tone} role="alert"
-                className={`absolute inset-x-0 top-1/2 z-40 mx-auto flex w-[min(86%,26rem)] -translate-y-1/2 flex-col items-center gap-3 rounded-card border-4 border-white p-4 text-center shadow-card ${END_TONE[gameEnd.tone]}`}>
-                <p className="text-2xl font-black">{gameEnd.emoji} {gameEnd.text}</p>
-                <Button onPress={play.restart}>{t('playAgain')}</Button>
+              // A layer of its own centres the card: the Kredki theme makes every card position: relative.
+              <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+                <div data-game-end={gameEnd.tone} role="alert"
+                  className={`pointer-events-auto flex w-[min(86%,26rem)] flex-col items-center gap-3 rounded-card border-4 border-white p-4 text-center shadow-card ${END_TONE[gameEnd.tone]}`}>
+                  <p className="text-2xl font-black">{gameEnd.emoji} {gameEnd.text}</p>
+                  <Button onPress={play.restart}>{t('playAgain')}</Button>
+                </div>
               </div>
             )}
           </div>

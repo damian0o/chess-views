@@ -65,7 +65,22 @@ test('a mate puts a banner on the board you cannot miss', async ({ page }) => {
   const banner = page.locator('[data-game-end="won"]');
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('Mat! Brawo, wygrywasz.');
+  // On the board, not under it (the Kredki theme once pushed it below).
+  const b = (await banner.boundingBox())!, board = (await page.locator('[data-board]').boundingBox())!;
+  expect(b.y).toBeGreaterThan(board.y);
+  expect(b.y + b.height).toBeLessThan(board.y + board.height);
   await page.screenshot({ path: test.info().outputPath('won.png') });
   await banner.getByRole('button', { name: 'Zagraj jeszcze raz' }).click();
   await expect(banner).toBeHidden();
+});
+
+test('Plan: the real engine numbers White\'s next moves', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto(`./#/board?fen=${encodeURIComponent('8/8/8/1k6/3Q4/3K4/8/8 w - - 0 1')}&box=1&plan=1`);
+  await expect(page.locator('[data-plan-step="1"]')).toBeAttached({ timeout: 20000 });
+  await expect(page.locator('[data-plan-text]')).toBeVisible();
+  // Every step has its faint piece, also a piece that moved in an earlier step.
+  const steps = await page.locator('[data-plan-step]').count();
+  expect(await page.locator('[data-plan-step] image').count()).toBe(steps);
+  await page.screenshot({ path: test.info().outputPath('plan.png') });
 });

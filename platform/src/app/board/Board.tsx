@@ -15,7 +15,8 @@ import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
 import { Houses } from './layers/Houses';
 import { Picked, type DotGain } from './layers/Picked';
-import { boxPush, kingHelpers, mateMoves } from '@core/boxhints';
+import { boxPush, kingHelpers, mateMoves, type PlanStep } from '@core/boxhints';
+import { PlanSteps } from './layers/PlanSteps';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -28,6 +29,8 @@ export interface BoardProps {
   tapMarks?: { right?: Square; wrong?: Square };
   /** A picked piece and the squares it can go to: a ring and dots drawn above every other drawing. */
   picked?: { from: Square; to: Square[]; gains?: Partial<Record<Square, DotGain>> };
+  /** The engine's plan: the boxing side's next moves, numbered. */
+  plan?: PlanStep[];
   /** The square the knight view counts jumps from (default: the POC's choice for the side to move). */
   knightSquare?: Square | undefined;
   /** 'letters' draws the paper symbols (K, Q', o, x …) instead of piece images. */
@@ -40,7 +43,7 @@ export interface BoardProps {
   overlay?: ReactNode;
 }
 
-export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightSquare, pieceStyle = 'images', squareNames = false, edges = true, overlay }: BoardProps) {
+export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, pieceStyle = 'images', squareNames = false, edges = true, overlay }: BoardProps) {
   const t = useT();
   const board = boardFromFen(scene.fen);
   const look = scene.look;
@@ -153,6 +156,11 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightS
             helpers={look.opp ? kingHelpers(scene.fen as Fen) : []}
             mates={look.mate ? mateMoves(scene.fen as Fen).map((m) => ({ to: m.to, image: PIECES[`${scene.data.box!.color === 'w' ? 'b' : 'w'}${m.piece.toUpperCase()}`] })) : []}
             kingImage={PIECES[`${scene.data.box.color === 'w' ? 'b' : 'w'}K`]} />
+        </svg>
+      )}
+      {plan && plan.length > 0 && !diamond && (
+        <svg data-layer="plan" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[22] h-full w-full" aria-hidden="true">
+          <PlanSteps steps={plan} xy={xy} image={(s) => (scene.data.box ? PIECES[`${scene.data.box.color === 'w' ? 'b' : 'w'}${s.piece.toUpperCase()}`] : undefined)} />
         </svg>
       )}
       {picked && !diamond && (

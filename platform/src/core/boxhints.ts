@@ -106,3 +106,38 @@ export function mateMoves(fen: Fen): { from: Square; to: Square; piece: PieceTyp
     .filter((m) => playMove(fen, `${m.from}${m.to}${m.promotion ?? ''}`)?.status === 'mate')
     .map((m) => { const [r, c] = rc(m.from as Square); return { from: m.from as Square, to: m.to as Square, piece: board[r]![c]!.type as PieceType }; });
 }
+
+export type PlanStep = { n: number; from: Square; to: Square; piece: PieceType };
+export type Plan = {
+  /** The boxing side's next moves in the engine's line, numbered 1, 2, 3. */
+  steps: PlanStep[];
+  /** What moves first: the king ('k') or the piece holding the box. */
+  first: PieceType | null;
+  /** How many king moves the plan starts with. */
+  kingRun: number;
+  /** The piece holding the box (queen or rook), for the words under the board. */
+  holder: PieceType | null;
+};
+
+/** The boxing side's next moves (up to `max`) from an engine line in UCI; empty when the other side is to move. */
+export function planOf(fen: Fen, pv: readonly string[], max = 3): Plan {
+  const board = boardFromFen(fen);
+  const box = kingBox(board);
+  const holder = box ? (board.flat().find((c) => c && c.color !== box.color && c.type !== 'k')?.type ?? null) : null;
+  const empty: Plan = { steps: [], first: null, kingRun: 0, holder };
+  if (!box || fen.split(' ')[1] === box.color) return empty;
+  const steps: PlanStep[] = [];
+  let cur = fen;
+  for (let i = 0; i < pv.length && steps.length < max; i++) {
+    const uci = pv[i]!;
+    const from = uci.slice(0, 2) as Square, to = uci.slice(2, 4) as Square;
+    const piece = boardFromFen(cur)[8 - Number(from[1])]?.[from.charCodeAt(0) - 97]?.type;
+    const next = playMove(cur, uci);
+    if (!next || !piece) break;
+    if (i % 2 === 0) steps.push({ n: steps.length + 1, from, to, piece });
+    cur = next.fen;
+  }
+  let kingRun = 0;
+  while (kingRun < steps.length && steps[kingRun]!.piece === 'k') kingRun++;
+  return { steps, first: steps[0]?.piece ?? null, kingRun, holder };
+}
