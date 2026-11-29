@@ -80,8 +80,8 @@ export function kingBox(board: Board): KingBox | null {
   const start = rc(king.square);
   const out = walk(start, walls(lifted, them, false));
   const ideal = new Set(walk(start, walls(lifted, them, true)));
-  const inBox = new Set<string>(out);
   const escape = out.filter((sq) => !ideal.has(sq));
+  const escapes = new Set<string>(escape);
 
   const lines: BoxLine[] = [];
   const touches = (r: number, c: number) => out.some((sq) => near(rc(sq), [r, c]));
@@ -101,10 +101,11 @@ export function kingBox(board: Board): KingBox | null {
       const blocker = lifted[last[0]]![last[1]];
       let hole: { to: Square } | undefined;
       if (blocker && blocker.color === them) {
+        // On past every piece of its own side (the other side has only the lifted king), as the ideal box sees it.
         let hr = last[0] + dr, hc = last[1] + dc, end: RC | null = null, opens = false;
-        while (onBoard(hr, hc) && !lifted[hr]![hc]) {
+        while (onBoard(hr, hc)) {
           end = [hr, hc];
-          if (inBox.has(squareName(hr, hc))) opens = true;
+          if (escapes.has(squareName(hr, hc))) opens = true;
           hr += dr; hc += dc;
         }
         if (end && opens) hole = { to: squareName(end[0], end[1]) };
@@ -116,7 +117,7 @@ export function kingBox(board: Board): KingBox | null {
   const theirKing = cells.find((c) => c.color === them && c.type === 'k');
   const around = (k: RC) => KING_OFFSETS.map(([dr, dc]) => [k[0] + dr, k[1] + dc] as RC).filter(([a, b]) => onBoard(a, b));
   const guard = theirKing ? { king: theirKing.square, cells: around(rc(theirKing.square)).map(([a, b]) => squareName(a, b)).sort() } : null;
-  const noMansLand = theirKing ? around(start).filter((x) => near(x, rc(theirKing.square))).map(([a, b]) => squareName(a, b)) : [];
+  const noMansLand = theirKing ? around(start).filter((x) => near(x, rc(theirKing.square)) && !lifted[x[0]]![x[1]]).map(([a, b]) => squareName(a, b)) : [];
 
   const hanging: Square[] = [];
   for (const [r, c] of around(start)) {

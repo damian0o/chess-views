@@ -75,3 +75,19 @@ describe('the box walls', () => {
     expect(box('8/8/8/4k3/4Q3/4K3/8/8 b - - 0 1')!.hanging).toEqual([]);
   });
 });
+
+describe('the box walls, review fixes', () => {
+  test('a line through the lone king\'s own square that opens nothing has no hole', () => {
+    const b = box('8/8/8/R1K1k3/8/8/8/5Q2 b - - 0 1')!;
+    expect(b.escape).toEqual([]);
+    expect(b.lines.filter((l) => l.hole)).toEqual([]);
+  });
+  test('a hole runs on past more of its own pieces, so every escape square has a line that explains it', () => {
+    const b = box('7k/8/8/8/8/R1K1P3/8/8 b - - 0 1')!;
+    expect(b.escape.length).toBeGreaterThan(0);
+    expect(b.lines.find((l) => l.from === 'a3' && l.to === 'c3')?.hole).toEqual({ to: 'h3' });
+  });
+  test('no man\'s land leaves out squares with a piece on them', () => {
+    expect(box('8/8/8/4k3/4Q3/4K3/8/8 b - - 0 1')!.noMansLand.sort()).toEqual(['d4', 'f4']);
+  });
+});
