@@ -25,7 +25,7 @@ import { OPTION_IDS, type Fen } from '@core/types';
 import { optionStates, optionsOf } from '@core/look';
 import { analyse } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
-import { fenOf } from '@core/play';
+import { fenOf, playEnd, toMove } from '@core/play';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
 
@@ -67,6 +67,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // Another position on the board ends the game against the computer.
   const { stop: stopPlay } = play;
   useEffect(() => { stopPlay(); }, [fen, stopPlay]);
+  // A picked piece belongs to one position: take back, start again or end lets it go.
+  useEffect(() => { setPick({}); }, [play.game]);
   const HINT: Record<string, MessageKey> = { opponent: 'guessOpponent', empty: 'guessEmpty', illegal: 'guessIllegal', stuck: 'guessStuck' };
   const onGuessTap = (sq: Square) => {
     if (!fen || guess) return;
@@ -77,7 +79,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     else setHint(null);
   };
   const onPlayTap = (sq: Square) => {
-    if (!play.game || play.thinking) return;
+    // Only on the child's turn: never while the computer thinks, after a failed reply or once the game is over.
+    if (!play.game || play.thinking || playEnd(play.game) || toMove(play.game) !== play.game.me) return;
     const r = tapGuess(pick, sq, fenOf(play.game));
     setPick(r.state);
     if (r.result.kind === 'ignore') setPlayHint(HINT[r.result.reason]!);

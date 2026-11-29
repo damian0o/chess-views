@@ -33,8 +33,7 @@ export function playEnd(s: PlayState): PlayEnd | null {
 /** Back to the position before the child's last move (dropping the computer's reply too, if it came). */
 export function undoPlay(s: PlayState): PlayState {
   let n = s.fens.length - 1;
-  while (n > 0 && turnOf(s.fens[n]!) !== s.me) n--;
-  if (n > 0) n--;
+  if (n > 0 && turnOf(s.fens[n]!) === s.me) n--;   // the computer's reply, if it came
   while (n > 0 && turnOf(s.fens[n]!) !== s.me) n--;
   return { ...s, fens: s.fens.slice(0, n + 1), sans: s.sans.slice(0, n) };
 }

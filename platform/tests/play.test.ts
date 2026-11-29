@@ -22,6 +22,11 @@ describe('playing a position against the computer', () => {
     expect(undoPlay(s1).fens).toEqual([QUEEN]);
     expect(undoPlay(startPlay(QUEEN)).fens).toEqual([QUEEN]);
   });
+  test('undo while the computer is to move takes back only the child\'s last move', () => {
+    const s3 = playUci(playUci(playUci(startPlay(QUEEN), 'd1d3')!, 'e5e6')!, 'd3d4')!;
+    expect(undoPlay(s3).fens).toHaveLength(3);
+    expect(undoPlay(s3).sans).toEqual(['Qd3', 'Ke6']);
+  });
   test('a mate ends the game with the winner', () => {
     const s = playUci(startPlay('7k/8/6K1/8/8/8/8/3Q4 w - - 0 1' as Fen), 'd1d8')!;
     expect(playEnd(s)).toEqual({ kind: 'mate', winner: 'w' });

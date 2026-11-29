@@ -12,6 +12,17 @@ afterEach(cleanup);
 const QUEEN = '8/8/8/4k3/8/8/8/3QK3 w - - 0 1';
 const ROOK = '8/8/8/3k4/8/8/8/R3K3 w - - 0 1';
 
+/** Workers whose first one fails on its first search; later ones answer like `firstMove`. */
+function failsOnce(): () => WorkerLike {
+  let n = 0;
+  return () => {
+    const w = firstMove();
+    if (n++ > 0) return w;
+    const post = w.postMessage.bind(w);
+    w.postMessage = (cmd: string) => { if (cmd.startsWith('go')) setTimeout(() => w.onerror?.(new Error('boom') as never), 0); else post(cmd); };
+    return w;
+  };
+}
 /** An engine that answers every search with the first legal move of the position it was given. */
 function firstMove(calls: string[] = []): WorkerLike {
   let fen = '';
@@ -33,9 +44,9 @@ function firstMove(calls: string[] = []): WorkerLike {
 const cell = (sq: string) => screen.getByRole('gridcell', { name: new RegExp(`^${sq}\\b`) });
 const tap = (...sqs: string[]) => { for (const sq of sqs) fireEvent.click(cell(sq)); };
 const moves = () => screen.queryByLabelText('Ruchy w tej grze')?.textContent ?? '';
-const open = async (query: Record<string, string>, calls: string[] = []) => {
+const open = async (query: Record<string, string>, calls: string[] = [], factory: () => WorkerLike = () => firstMove(calls)) => {
   const store = makeStore(); await store.getState().addPlayer({ name: 'Ola' });
-  const m = mount(<EngineProvider workerFactory={() => firstMove(calls)}><AppRoutes /></EngineProvider>, { store, path: `/board?${new URLSearchParams(query).toString()}` });
+  const m = mount(<EngineProvider workerFactory={factory}><AppRoutes /></EngineProvider>, { store, path: `/board?${new URLSearchParams(query).toString()}` });
   await screen.findByRole('grid');
   return m;
 };
@@ -87,6 +98,25 @@ describe('playing against the computer', () => {
     tap('d1', 'd8');
     expect(await screen.findByText('Mat! Brawo, wygrywasz.')).toBeTruthy();
     expect(calls).toEqual([]);
+  });
+  test('when the computer fails, its pieces cannot be picked, and Spróbuj jeszcze raz starts a new engine', async () => {
+    await open({ fen: QUEEN }, [], failsOnce());
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('d1', 'd3');
+    expect(await screen.findByText('Komputer nie odpowiada.', {}, { timeout: 2000 })).toBeTruthy();
+    tap('e5');
+    expect(document.querySelector('[data-tap]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj jeszcze raz' }));
+    await screen.findByText('Twój ruch: dotknij bierki, potem pola.', {}, { timeout: 2000 });
+    expect(moves()).toMatch(/^1\. Hd3 K\S+$/);
+  });
+  test('a picked piece is let go when the game ends', async () => {
+    await open({ fen: QUEEN });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('d1');
+    expect(cell('d1').getAttribute('data-tap')).toBe('right');
+    fireEvent.click(screen.getByRole('button', { name: 'Zakończ grę' }));
+    expect(document.querySelector('[data-tap]')).toBeNull();
   });
   test('a position with no move offers no game', async () => {
     await open({ fen: '8/8/8/8/8/4k3/4p3/4K3 w - - 0 1' });

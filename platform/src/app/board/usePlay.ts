@@ -12,7 +12,7 @@ export const REPLY_MS = 500;
  * reply still on its way, so a late answer never lands on the wrong position.
  */
 export function usePlay() {
-  const { analyse } = useEngine();
+  const { analyse, restart: restartEngine } = useEngine();
   const [game, setGame] = useState<PlayState | null>(null);
   const [thinking, setThinking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -58,7 +58,8 @@ export function usePlay() {
   const undo = () => { const s = gameRef.current; if (!s) return; cancel(); set(undoPlay(s)); };
   const restart = () => { const s = gameRef.current; if (!s) return; cancel(); set(startPlay(s.fens[0]!)); };
   const stop = useCallback(() => { cancel(); set(null); }, [cancel]);
-  const retry = () => { const s = gameRef.current; if (s) reply(s); };
+  /** A failed or stuck engine is started again before the computer is asked once more. */
+  const retry = () => { const s = gameRef.current; if (!s) return; cancel(); restartEngine(); reply(s); };
   return { game, thinking, failed, start, move, undo, restart, stop, retry };
 }
 export type Play = ReturnType<typeof usePlay>;
