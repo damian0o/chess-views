@@ -32,7 +32,12 @@ export function answerTask(r: FlashRound, right: boolean, rtMs: number, rand: ()
   if (!task) return r;
   const index = r.answers.length;
   const queue = [...r.queue];
-  if (!right) queue.splice(Math.min(queue.length, index + 2 + Math.floor(rand() * 3)), 0, task);
+  if (!right) {
+    // 2–4 places later, but never past the round's last answer while one remains.
+    const later = index + 2 + Math.floor(rand() * 3);
+    const last = index + 1 < ROUND_SIZE ? ROUND_SIZE - 1 : later;
+    queue.splice(Math.min(queue.length, later, last), 0, task);
+  }
   return {
     ...r,
     queue,

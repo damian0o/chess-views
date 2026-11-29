@@ -33,6 +33,15 @@ describe('round', () => {
     }
   });
 
+  test('a wrong answer at task 9 comes back as task 10', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let r = play(startRound(EMPTY_FLASH, 'one-piece', content, seed), Array<boolean>(8).fill(true));
+      const ninth = currentTask(r)!;
+      r = answerTask(r, false, 1000, seeded(seed));
+      expect(currentTask(r)?.key).toBe(ninth.key);
+    }
+  });
+
   test('the flash time used for the next task follows the last answer', () => {
     const r0 = startRound(EMPTY_FLASH, 'one-piece', content, 2);
     expect(r0.setState.ms).toBe(2000);
