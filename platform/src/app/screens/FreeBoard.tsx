@@ -23,6 +23,11 @@ import { tapGuess, type GuessState } from '@core/guess';
 import type { MessageKey } from '@core/i18n/index';
 import { OPTION_IDS, type Fen } from '@core/types';
 import { optionStates, optionsOf } from '@core/look';
+import { analyse } from '@core/analysis/index';
+import { judgeable } from '@core/engine/index';
+import { fenOf } from '@core/play';
+import { usePlay } from '../board/usePlay';
+import { PlayPanel } from '../board/PlayPanel';
 
 const ALL_OPTIONS = [...OPTION_IDS];
 
@@ -53,9 +58,15 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const [hint, setHint] = useState<MessageKey | null>(null);
   const [guess, setGuess] = useState<Guess | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const play = usePlay();
+  const playing = !!play.game;
+  const [playHint, setPlayHint] = useState<MessageKey | null>(null);
   const resetGuess = () => { setPick({}); setHint(null); setGuess(null); setRevealed(false); };
   // A new position starts a new guess.
   useEffect(() => { resetGuess(); }, [fen, engineOn, session?.look.moves]);
+  // Another position on the board ends the game against the computer.
+  const { stop: stopPlay } = play;
+  useEffect(() => { stopPlay(); }, [fen, stopPlay]);
   const HINT: Record<string, MessageKey> = { opponent: 'guessOpponent', empty: 'guessEmpty', illegal: 'guessIllegal', stuck: 'guessStuck' };
   const onGuessTap = (sq: Square) => {
     if (!fen || guess) return;
@@ -64,6 +75,14 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     if (r.result.kind === 'ignore') setHint(HINT[r.result.reason]!);
     else if (r.result.kind === 'guess') { setGuess({ move: r.result.move, san: r.result.san }); setHint(null); }
     else setHint(null);
+  };
+  const onPlayTap = (sq: Square) => {
+    if (!play.game || play.thinking) return;
+    const r = tapGuess(pick, sq, fenOf(play.game));
+    setPick(r.state);
+    if (r.result.kind === 'ignore') setPlayHint(HINT[r.result.reason]!);
+    else if (r.result.kind === 'guess') { play.move(r.result.move.uci); setPlayHint(null); }
+    else setPlayHint(null);
   };
 
   // The address opens a session only when it differs from the board on screen (one owner, no loop).
@@ -95,11 +114,15 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     store.setState({ noteShownFor: openedEntry });
     setNoteOpen(true);
   }, [openedEntry, store]);
+  // The arrow keys step through the game's moves, never while a game against the computer is on.
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
       if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest?.('[role=grid],[role=listbox],[role=dialog],[role=slider]'))) return;
+      if (playingRef.current) return;
       if (e.key === 'ArrowLeft') store.getState().stepPly(-1);
       if (e.key === 'ArrowRight') store.getState().stepPly(1);
     };
@@ -112,7 +135,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // Back to the room the board was opened from; a library board opened straight from a link goes to its own room.
   const roomFrom = boardFrom?.match(/^\/room\/(\w+)$/)?.[1] ?? entry?.room;
   const upFrom = roomFrom && roomFrom in ROOM_NAME ? { to: `/room/${roomFrom}`, label: t(ROOM_NAME[roomFrom as keyof typeof ROOM_NAME]) } : undefined;
-  const scene = sessionScene(session);
+  const sessionView = sessionScene(session);
+  const scene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
   const names = !!player && showsSquareNames(player);
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();
@@ -128,35 +152,38 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex flex-col gap-3">
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
-            onSquare={session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
+            onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pick.from ? { right: pick.from } : {}}
-            overlay={analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
-          {(!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={(scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b'} onRetry={retry} />}
-          {engineOn && (
+            overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
+          {session.look.strategy === 'box' && <p data-box-count className="text-center font-bold">{scene.data.box ? t('boxCount', { count: scene.data.box.cells.length }) : t('boxNone')}</p>}
+          {playing ? <PlayPanel play={play} hint={playHint} />
+            : fen && judgeable(fen as Fen) && <Button onPress={() => { resetGuess(); setPlayHint(null); play.start(fen as Fen); }}>{t('playStart')}</Button>}
+          {!playing && (!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={(scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b'} onRetry={retry} />}
+          {engineOn && !playing && (
             <div className="flex flex-col gap-2 rounded-card bg-card p-3 shadow-card">
               <Toggle isSelected={guessing} onChange={(on) => { setGuessing(on); resetGuess(); }}>{t('guessMode')}</Toggle>
               {guessing && fen && <GuessPanel fen={fen as Fen} analysis={analysis} hint={hint} guess={guess} revealed={revealed} onReveal={() => setRevealed(true)} onAgain={resetGuess} />}
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          {!playing && <div className="flex flex-wrap items-center justify-center gap-2">
             <Button tone="quiet" aria-label={t('firstMove')} onPress={() => s.setPly(0)}>⏮</Button>
             <Button tone="quiet" aria-label={t('prevMove')} onPress={() => s.stepPly(-1)}>◀</Button>
             <Button tone="quiet" aria-label={t('nextMove')} onPress={() => s.stepPly(1)}>▶</Button>
             <Button tone="quiet" aria-label={t('lastMove')} onPress={() => s.setPly(session.game.length)}>⏭</Button>
-          </div>
-          {session.game.length > 0 && (
+          </div>}
+          {!playing && session.game.length > 0 && (
             <input type="range" min={0} max={session.game.length} value={session.ply} aria-label={t('moveSlider')}
               aria-valuetext={t('moveOfTotal', { n: session.ply, total: session.game.length })}
               onChange={(e) => s.setPly(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
           )}
         </div>
         <div className="flex flex-col gap-3">
-          <p role="status" aria-label={t('gameStatus')} className="text-lg font-black">{(() => {
+          {!playing && <p role="status" aria-label={t('gameStatus')} className="text-lg font-black">{(() => {
             const st = session.game.status(session.ply);
             const side = t(scene.fen.split(' ')[1] === 'b' ? 'toMoveBlack' : 'toMoveWhite');
             return st === 'mate' ? t('statusMate') : st === 'stalemate' ? t('statusStalemate') : st === 'check' ? `${t('statusCheck')} · ${side}` : side;
-          })()}</p>
-          <MoveStrip moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />
+          })()}</p>}
+          {!playing && <MoveStrip moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />}
           <div className="flex flex-wrap items-center gap-2">
             <LookPicker options={options} frozen={false} aside={<LegendPopup on={[session.look.pieces, ...optionsOf(session.look)]} />}
               onToggle={(id) => (id === 'names' ? void s.updatePlayer({ squareNames: !names }) : s.toggleOption(id))} />
