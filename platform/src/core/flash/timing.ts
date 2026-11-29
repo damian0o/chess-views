@@ -37,7 +37,8 @@ export function afterAnswer(s: SetState, set: SetId, right: boolean, rtMs: numbe
   let next = stage;
   if (stage === 'judge' && full && rights >= 8 && median(recent.map((r) => r.rtMs)) < 5000) next = 'flash';
   else if (stage === 'flash' && full && RECENT - rights >= 4) next = 'judge';
-  return { ...s, ms, bestMs: stage === 'flash' ? Math.min(s.bestMs, ms) : s.bestMs, stage: next, recent };
+  // each stage is judged on its own answers
+  return { ...s, ms, bestMs: stage === 'flash' ? Math.min(s.bestMs, ms) : s.bestMs, stage: next, recent: next === stage ? recent : [] };
 }
 
 export function recommended(sets: FlashState['sets']): SetId {
