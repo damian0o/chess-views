@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { Chess } from 'chess.js';
 import { heavyResult } from '@core/flash/endgames';
 import { kpkResult } from '@core/flash/kpk';
 import { generateTask, judge, taskFromKey, type FlashContent, type FlashTask } from '@core/flash/tasks';
@@ -26,6 +27,27 @@ describe('heavyResult', () => {
     expect(heavyResult(fen('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'))).toEqual({ result: 'draw', mark: ['h8'] });
     expect(heavyResult(fen('8/8/8/8/3k4/3Q4/8/7K b - - 0 1'))).toEqual({ result: 'draw', mark: ['d3'] });
     expect(heavyResult(fen('7k/8/6K1/8/8/8/8/R7 b - - 0 1'))?.result).toBe('win');
+  });
+
+  test('matches chess.js on 2,000 legal K+Q and K+R v K positions with Black to move', () => {
+    const rand = seeded(2026);
+    const at = () => Math.floor(rand() * 64);
+    const name = (i: number) => `${'abcdefgh'[i & 7]}${(i >> 3) + 1}`;
+    let checked = 0, draws = 0;
+    while (checked < 2000) {
+      const [wk, bk, p] = [at(), at(), at()];
+      if (wk === bk || wk === p || bk === p || Math.max(Math.abs((wk & 7) - (bk & 7)), Math.abs((wk >> 3) - (bk >> 3))) <= 1) continue;
+      const board = Array.from({ length: 64 }, () => '');
+      board[wk] = 'K'; board[bk] = 'k'; board[p] = rand() < 0.5 ? 'Q' : 'R';
+      const rows = Array.from({ length: 8 }, (_, r) => board.slice((7 - r) * 8, (8 - r) * 8).map((c) => c || '1').join('').replace(/1+/g, (m) => String(m.length)));
+      const f = fen(`${rows.join('/')} b - - 0 1`);
+      const game = new Chess(f);
+      const draw = (game.moves().length === 0 && !game.inCheck()) || game.moves({ verbose: true }).some((m) => m.captured);
+      expect(heavyResult(f)?.result, `${f} (${name(p)})`).toBe(draw ? 'draw' : 'win');
+      checked++;
+      if (draw) draws++;
+    }
+    expect(draws).toBeGreaterThan(50);
   });
 });
 
