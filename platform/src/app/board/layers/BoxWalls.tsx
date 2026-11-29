@@ -20,7 +20,7 @@ function step([x1, y1]: [number, number], [x2, y2]: [number, number], by: number
 
 /**
  * What walls the lone king's box: straight lines where the attacker's pieces cut the board, a red dashed
- * line where its own piece blocks one (a hole), red stripes on the squares the holes open, the attacking
+ * line where its own piece blocks one (a hole), a light red wash with a dashed frame on the squares the holes open (the escape route), the attacking
  * king's 3×3 outlined, grey hatching where both kings meet, and a red ring on a piece the lone king can take.
  */
 export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false, opposition = false }: {
@@ -39,17 +39,18 @@ export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false
   return (
     <g strokeLinecap="round">
       <defs>
-        <pattern id={`esc${id}`} width={0.25} height={0.25} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width={0.25} height={0.25} fill="rgba(255,255,255,0.25)" />
-          <rect width={0.11} height={0.25} fill={HOLE} />
-        </pattern>
         <pattern id={`nml${id}`} width={0.2} height={0.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width={0.05} height={0.2} fill="#6b7280" />
           <rect width={0.2} height={0.05} fill="#6b7280" />
         </pattern>
       </defs>
       {box.noMansLand.map((sq) => <rect key={`n${sq}`} data-no-mans-land={sq} {...sqRect(sq)} fill={`url(#nml${id})`} opacity={0.7} />)}
-      {box.escape.map((sq) => <rect key={`e${sq}`} data-escape={sq} {...sqRect(sq)} fill={`url(#esc${id})`} opacity={0.75} />)}
+      {box.escape.map((sq) => {
+        // An open square the king can run to: a light red wash and a dashed frame, nothing that reads as a barrier.
+        const r = sqRect(sq);
+        return <rect key={`e${sq}`} data-escape={sq} x={r.x + 0.08} y={r.y + 0.08} width={0.84} height={0.84} rx={0.12}
+          fill="rgba(239,68,68,0.3)" stroke={HOLE} strokeWidth={0.07} strokeDasharray="0.16 0.1" />;
+      })}
       {guard && (
         <g data-guard={box.guard!.king}>
           <rect {...guard} rx={0.12} fill="none" stroke="#ffffff" strokeWidth={0.16} />

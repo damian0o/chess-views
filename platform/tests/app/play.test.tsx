@@ -145,10 +145,12 @@ describe('the box under the board', () => {
     expect(document.querySelector('[data-guard="e1"]')).not.toBeNull();
     expect(screen.getByText('Pudełko: 48 pól')).toBeTruthy();
   });
-  test('the holes the white king makes: red dashes past it, stripes on the escape route, no man\'s land between the kings', async () => {
+  test('the holes the white king makes: red dashes past it, an open red escape route, no man\'s land between the kings', async () => {
     await open({ fen: '8/8/8/4k3/8/4K2R/5Q2/8 w - - 0 1', box: '1' });
     expect([...document.querySelectorAll('[data-hole]')].map((l) => l.getAttribute('data-hole')).sort()).toEqual(['e3-a3', 'e3-a7']);
     expect([...document.querySelectorAll('[data-escape]')].map((r) => r.getAttribute('data-escape')).sort()).toEqual(['a3', 'a7', 'b3', 'b6', 'c3', 'c5']);
+    // An open square the king can run to, not a striped barrier: a light wash with a dashed frame.
+    for (const r of document.querySelectorAll('[data-escape]')) { expect(r.getAttribute('fill')).not.toMatch(/url\(/); expect(r.getAttribute('stroke-dasharray')).toBeTruthy(); }
     expect([...document.querySelectorAll('[data-no-mans-land]')].map((r) => r.getAttribute('data-no-mans-land')).sort()).toEqual(['d4', 'e4', 'f4']);
     expect(document.querySelectorAll('[data-hanging]')).toHaveLength(0);
   });
