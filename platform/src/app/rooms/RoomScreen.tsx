@@ -10,6 +10,8 @@ import { LessonCard } from './LessonCard';
 import { PositionList, entryHref } from './PositionList';
 import { ROOM_NAME } from './names';
 
+const ENDGAME_FLASH_SETS = ['kqk-where', 'krk-where', 'kpk-where', 'win-or-draw'] as const;
+
 /** #/room/<id>: a room's lessons, then its positions; family chips filter both and list the family elsewhere. */
 export function RoomScreen({ id }: { id: string }) {
   const t = useT();
@@ -61,6 +63,14 @@ export function RoomScreen({ id }: { id: string }) {
           <section aria-label={t('roomPositions')} className="flex flex-col gap-3">
             <h2 className="text-2xl font-black">{t('roomPositions')}</h2>
             <PositionList key={family ?? ''} entries={view.positions} />
+          </section>
+        )}
+        {room.id === 'endgames' && (
+          <section aria-label={t('flash')} className="flex flex-col gap-3">
+            <h2 className="text-2xl font-black">{t('flash')}</h2>
+            <div className="flex flex-wrap gap-2">
+              {ENDGAME_FLASH_SETS.map((id) => <Button key={id} tone="quiet" onPress={() => navigate(`/flash/${id}`)}>{t(`flashSet_${id}`)}</Button>)}
+            </div>
           </section>
         )}
         {view.elsewhere.length > 0 && (

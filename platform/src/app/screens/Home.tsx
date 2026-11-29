@@ -58,6 +58,11 @@ export function Home() {
               onPress={() => navigate(`/recognise/${Math.floor(Math.random() * 2 ** 31)}/1`)}>{t('start')}</Button>
           </div>
         </article>
+        <article aria-label={t('flash')} className="flex flex-col gap-2 rounded-card bg-accent-2 p-5 text-accent-2-ink shadow-card">
+          <h2 className="text-2xl font-black">{t('flash')}</h2>
+          <p>{t('flashAbout')}</p>
+          <div><Button tone="quiet" onPress={() => navigate('/flash')}>{t('start')}</Button></div>
+        </article>
       </main>
     </>
   );
