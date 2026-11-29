@@ -14,6 +14,7 @@ import { lookFromParams, openSession, sessionFromParams, stepTo, type Session } 
 import { parseInput } from '@core/analysis';
 import { START_FEN } from '@core/chess/rules';
 import { PLAIN, toggle } from '@core/look';
+import { EMPTY_FLASH, finishRound, flashContent as buildFlashContent, type FlashContent, type FlashRound, type FlashState } from '@core/flash/index';
 
 /** The player last chosen on this device, so a reload keeps them signed in. */
 const CURRENT_KEY = 'chess-views:current-player';
@@ -57,6 +58,9 @@ export interface AppState {
   lessonList(): Lesson[];
   libraryList(): LibraryEntry[];
   recogniseUnlocked(): boolean;
+  flashState(): FlashState;
+  flashContent(): FlashContent;
+  saveFlashRound(r: FlashRound): Promise<void>;
   exportPlayer(): Promise<Blob | null>;
   importPlayer(file: Blob): Promise<void>;
 }
@@ -255,6 +259,13 @@ export function createAppStore(deps: StoreDeps) {
         const done = new Set(Object.entries(p.progress).filter(([, r]) => r.done).map(([k]) => k as LessonId));
         return roundUnlocked(lessonsOf(p), done);
       },
+      flashState() { return get().player?.flash ?? EMPTY_FLASH; },
+      flashContent() {
+        const p = get().player;
+        const done = new Set(Object.entries(p?.progress ?? {}).filter(([, r]) => r.done).map(([k]) => k as LessonId));
+        return buildFlashContent(lessonsOf(p), get().libraryList(), done);
+      },
+      async saveFlashRound(r) { await get().updatePlayer({ flash: finishRound(get().flashState(), r) }); },
       async exportPlayer() { const p = get().player; return p ? profiles.export(p.id) : null; },
       async importPlayer(file) {
         try { await profiles.import(file); set({ players: await profiles.list() }); say('imported'); }

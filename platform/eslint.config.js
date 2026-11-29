@@ -16,7 +16,7 @@ export default tseslint.config(
       // The core holds every rule and stays UI-free: no React, no content compiler, no scripts.
       'no-restricted-imports': ['error', { patterns: [
         { group: UI, message: 'core must not depend on UI code' },
-        { group: ['**/content/**', '**/content', '**/scripts/**'], message: 'core must not depend on content or scripts' },
+        { group: ['**/content/**', '**/content', '**/scripts/**', '!./content'], message: 'core must not depend on content or scripts' },
         { group: ['**/app/**', '**/app'], message: 'core must not depend on the app' },
       ] }],
     },
