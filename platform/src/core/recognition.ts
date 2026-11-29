@@ -6,32 +6,13 @@
  */
 import type { Lesson, LessonId, Locale, PositionSource, Step } from './types';
 import { t } from './i18n/index';
+import { seeded, shuffle } from './random';
 
 export const ROUND_SIZE = 8;
 export const MIN_USABLE = 4;
 
 export interface UsableMoment { key: string; lessonId: LessonId; momentId: string; label: string; board: PositionSource; looksLike: string[] }
 export interface Round { seed: number; steps: Step[] }
-
-/** mulberry32: the same seed always gives the same sequence. */
-function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let x = a;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function shuffle<T>(list: readonly T[], rand: () => number): T[] {
-  const out = list.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
 
 function finishedMoments(lessons: Lesson[], done: Set<LessonId>): UsableMoment[] {
   return lessons.filter((l) => done.has(l.id) && l.moments.length > 0).flatMap((l) => l.moments.map((m) => ({
