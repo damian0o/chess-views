@@ -34,7 +34,7 @@ export function useMateCounts(fen: Fen | null, from: Square | null, tos: readonl
       }
     })();
     return () => c.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for fen, from and tos
+    // `key` stands for fen, from and tos.
   }, [key, analyse]);
   return res.key === key ? res.counts : {};
 }
