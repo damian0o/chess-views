@@ -36,19 +36,3 @@ describe('positions in a room (the library, now by room)', () => {
   });
 });
 
-describe('print sheet', () => {
-  test('shows 8 ranks of letters, the FEN and the legend, and prints', async () => {
-    const print = vi.fn();
-    vi.stubGlobal('print', print);
-    const store = await withPlayer();
-    store.getState().openBoard(new URLSearchParams('fen=r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3'));
-    mount(<AppRoutes />, { store, path: '/print' });
-    const sheet = await screen.findByTestId('print-sheet');
-    expect(within(sheet).getAllByTestId('rank')).toHaveLength(8);
-    expect(within(sheet).getByText(/r1bqkbnr\/pppp1ppp/)).toBeTruthy();
-    expect(within(sheet).getByText(/Wielkie litery to bierki/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Drukuj' }));
-    expect(print).toHaveBeenCalled();
-    vi.unstubAllGlobals();
-  });
-});

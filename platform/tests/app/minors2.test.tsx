@@ -37,9 +37,7 @@ describe('switches show keyboard focus', () => {
   test('both switch tracks carry a focus-visible ring', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/board?${q({ fen: KINGLESS, view: 'engine' })}` });
-    for (const name of ['Zgadnij ruch', 'Litery do druku']) {
-      // Litery do druku lives in the board's menu.
-      if (name === 'Litery do druku') fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' }));
+    for (const name of ['Zgadnij ruch']) {
       const track = (await screen.findByRole('switch', { name })).closest('label')!.querySelector('span.rounded-full')!;
       expect(track.className).toMatch(/group-data-\[focus-visible\]:outline/);
     }

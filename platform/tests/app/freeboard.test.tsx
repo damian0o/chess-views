@@ -70,19 +70,19 @@ describe('free board', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Wczytaj' }));
     expect(await within(dialog).findByText(/Nie udało się pobrać partii z lichess/)).toBeTruthy();
   });
-  test('letters for paper draws letters instead of images', async () => {
-    const store = await withPlayer();
-    mount(<AppRoutes />, { store, path: '/board' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' })); fireEvent.click(await screen.findByRole('switch', { name: 'Litery do druku' }));
-    await waitFor(() => expect(store.getState().player?.pieceStyle).toBe('letters'));
-    expect(screen.queryAllByRole('img', { name: /biał|czarn/ })).toHaveLength(0);
-    expect(document.querySelector('[data-square="e1"] span:not([data-square-name])')?.textContent).toBe('K');
-  });
   test('all fourteen look options in the picker', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/board' });
     await screen.findByRole('group', { name: 'Bierki' });
     expect(document.querySelectorAll('[data-option]')).toHaveLength(14);
+  });
+  test('the board menu loads and copies, and has no print any more', async () => {
+    const store = await withPlayer();
+    mount(<AppRoutes />, { store, path: '/board' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ta plansza' }));
+    expect(await screen.findByRole('button', { name: 'Wczytaj' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Drukuj' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Litery do druku' })).toBeNull();
   });
   test('copy link writes the address to the clipboard', async () => {
     const write = vi.fn(async () => {});

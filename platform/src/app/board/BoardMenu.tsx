@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { MessageKey } from '@core/i18n/index';
-import { useApp, useAppStore } from '../appStore';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
-import { Toggle } from '../ui/Toggle';
 import { POPUP_BOX, POPUP_OVERLAY } from '../ui/popup';
 import { LoadModal } from './LoadDialog';
 
 /**
- * The board's ⋯ menu in the top bar: load a position, copy its link, print it, letters for pieces. Each item
+ * The board's ⋯ menu in the top bar: load a position, copy its link. Each item
  * says what it does, so none is a mystery button at the bottom of the screen.
  */
-export function BoardMenu({ onCopy, onPrint }: { onCopy: () => void; onPrint: () => void }) {
+export function BoardMenu({ onCopy }: { onCopy: () => void }) {
   const t = useT();
-  const store = useAppStore();
-  const player = useApp((s) => s.player);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const item = (label: MessageKey, hint: MessageKey, act: () => void) => (
@@ -33,8 +29,6 @@ export function BoardMenu({ onCopy, onPrint }: { onCopy: () => void; onPrint: ()
             <Heading slot="title" className="text-xl font-black">{t('boardMenu')}</Heading>
             {item('load', 'loadHint', () => { setOpen(false); setLoading(true); })}
             {item('copyLink', 'copyLinkHint', () => { setOpen(false); onCopy(); })}
-            {item('print', 'printHint', () => { setOpen(false); onPrint(); })}
-            <Toggle isSelected={player?.pieceStyle === 'letters'} onChange={(on) => void store.getState().updatePlayer({ pieceStyle: on ? 'letters' : 'images' })}>{t('letters')}</Toggle>
             <div><Button onPress={() => setOpen(false)}>{t('close')}</Button></div>
           </Dialog>
         </Modal>

@@ -246,12 +246,12 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       <TopBar title={entry?.name ?? t('freeBoard')} up={upFrom}
         extra={<>
           {entry && <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} />}
-          <BoardMenu onCopy={() => void copy()} onPrint={() => navigate('/print')} />
+          <BoardMenu onCopy={() => void copy()} />
         </>} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="relative">
-          <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
+          <Board scene={scene} flip={session.flip} squareNames={names} knightSquare={knight}
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pick.from ? { right: pick.from } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />

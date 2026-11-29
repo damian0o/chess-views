@@ -15,7 +15,6 @@ import { FreeBoard } from './screens/FreeBoard';
 import { RoomScreen } from './rooms/RoomScreen';
 import { FlashHome } from './flash/FlashHome';
 import { FlashRun } from './flash/FlashRun';
-import { Print } from './screens/Print';
 import { Toast } from './ui/Toast';
 import { useT } from './i18n';
 import { Button } from './ui/Button';
@@ -44,7 +43,6 @@ export function AppRoutes() {
         <Route path="/room/:id">{(p) => <RoomScreen id={p.id} />}</Route>
         <Route path="/flash"><FlashHome /></Route>
         <Route path="/flash/:set">{(p) => <FlashRun key={p.set} set={p.set} />}</Route>
-        <Route path="/print"><Print /></Route>
         <Route path="/lesson/:id/:step?">{(p) => <LessonScreen id={p.id} stepId={p.step} />}</Route>
         <Route path="/recognise/:seed/:n">{(p) => <RecogniseScreen seed={Number(p.seed)} n={Number(p.n)} />}</Route>
         <Route><NotFound /></Route>

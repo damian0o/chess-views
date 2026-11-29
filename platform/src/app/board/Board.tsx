@@ -4,7 +4,7 @@
  * cells take no focus. It decides nothing about chess.
  */
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, squareIndex, squareName, symbol, type Cell } from '@core/analysis';
+import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, squareIndex, squareName, type Cell } from '@core/analysis';
 import type { ResolvedScene } from '@core/scene';
 import type { Fen, Square } from '@core/types';
 import type { MessageKey } from '@core/i18n/index';
@@ -36,7 +36,6 @@ export interface BoardProps {
   /** The square the knight view counts jumps from (default: the POC's choice for the side to move). */
   knightSquare?: Square | undefined;
   /** 'letters' draws the paper symbols (K, Q', o, x …) instead of piece images. */
-  pieceStyle?: 'images' | 'letters';
   /** Show each square's name ("e4") small in its top-left corner. */
   squareNames?: boolean | undefined;
   /** Rank numbers and file letters on the board's edges when square names are off (not on small previews). */
@@ -45,7 +44,7 @@ export interface BoardProps {
   overlay?: ReactNode;
 }
 
-export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, pieceStyle = 'images', squareNames = false, edges = true, overlay }: BoardProps) {
+export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, squareNames = false, edges = true, overlay }: BoardProps) {
   const t = useT();
   const board = boardFromFen(scene.fen);
   const look = scene.look;
@@ -109,8 +108,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
             (focus.has(sq) || kFrom === sq) ? 'outline outline-4 -outline-offset-4 outline-[var(--board-focus)]' : '',
             tapMarks?.right === sq ? 'shadow-[inset_0_0_0_5px_var(--board-good)]' : tapMarks?.wrong === sq ? 'shadow-[inset_0_0_0_5px_var(--board-bad)]' : '',
           ].join(' ')}>
-          {piece && showPieces && pieceStyle === 'letters' && <span aria-hidden="true" className="relative z-10 font-mono text-[min(5vw,1.6rem)] font-black text-board-ink">{symbol(piece, sq)}</span>}
-          {piece && showPieces && pieceStyle !== 'letters' && <img src={PIECES[`${piece.color}${piece.type.toUpperCase()}`]} alt={t(pieceKey(piece))} className="relative z-10 h-[88%] w-[88%]" draggable={false} />}
+          {piece && showPieces && <img src={PIECES[`${piece.color}${piece.type.toUpperCase()}`]} alt={t(pieceKey(piece))} className="relative z-10 h-[88%] w-[88%]" draggable={false} />}
           {piece && showBlocks && <Block cell={piece} />}
           {names && <span aria-hidden="true" data-square-name
             className={`pointer-events-none absolute left-0.5 top-0 z-20 text-[clamp(8px,2.2vw,11px)] font-bold leading-tight text-board-ink/70`}>{sq}</span>}

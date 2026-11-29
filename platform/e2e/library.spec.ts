@@ -14,20 +14,6 @@ test('open a room from home, search its positions and open one in the free board
   await expect(page.getByRole('grid')).toBeVisible();
 });
 
-// Review Focus 5
-test('the print sheet fits one A4 page and nothing else prints', async ({ page }) => {
-  await addPlayer(page, 'Ola');
-  await page.goto('./#/board');
-  await page.getByRole('button', { name: 'Ta plansza' }).click();
-  await page.getByRole('button', { name: 'Drukuj' }).click();
-  await expect(page.getByTestId('print-sheet')).toBeVisible();
-  await page.emulateMedia({ media: 'print' });
-  const box = await page.getByTestId('print-sheet').boundingBox();
-  expect(box!.height).toBeLessThan(1123 - 2 * 53);   // A4 at 96 dpi minus the 14 mm margins
-  expect(await page.getByRole('button', { name: 'Drukuj' }).isVisible()).toBe(false);
-});
-
-// Review C1 (release 2): the second library open used to loop; Back used to stay on the board
 test('a second position opens, and Back returns to its room', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e)));
   await addPlayer(page, 'Ola');

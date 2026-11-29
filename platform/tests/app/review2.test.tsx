@@ -75,16 +75,6 @@ describe('I1: arrow keys step the game only from the page itself', () => {
   });
 });
 
-describe('I2: the print sheet goes back to the board', () => {
-  test('Wstecz opens the board, not a missing page', async () => {
-    const store = await withPlayer();
-    store.getState().openBoard(new URLSearchParams('pos=lucena'));
-    const { history } = mount(<AppRoutes />, { store, path: '/print' });
-    fireEvent.click(await screen.findByRole('button', { name: /Wstecz/ }));
-    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/lucena/));
-  });
-});
-
 describe('I3: problems hide their solution', () => {
   test('a problem from the library opens with the moves hidden until stepped', async () => {
     const store = await withPlayer();
@@ -102,11 +92,10 @@ describe('I3: problems hide their solution', () => {
   });
 });
 
-describe('I4: printing other screens', () => {
-  test('the print-only rule applies only when the print sheet is on the page', () => {
+describe('printing is gone (2026-11-29: worksheets are a later idea)', () => {
+  test('no print rule in the styles', () => {
     const css = readFileSync(join(process.cwd(), 'src/app/styles.css'), 'utf8');
-    expect(css).toMatch(/body:has\(#print-sheet\) \*/);
-    expect(css).not.toMatch(/^\s*body \* \{ visibility: hidden; \}/m);
+    expect(css).not.toMatch(/print-sheet/);
   });
 });
 

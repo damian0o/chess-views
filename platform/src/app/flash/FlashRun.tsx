@@ -61,7 +61,7 @@ function Round({ set }: { set: SetId }) {
       <TopBar title={t(`flashSet_${set}`)} up={{ to: '/flash', label: t('flash') }} />
       <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 pb-4 pt-1">
         <p aria-live="polite" className="min-h-8 text-center text-2xl font-black">{t('flashReady')}</p>
-        <Board scene={sceneOf(emptyBoard('w'))} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={!!player && showsSquareNames(player)} />
+        <Board scene={sceneOf(emptyBoard('w'))} squareNames={!!player && showsSquareNames(player)} />
       </main>
     </>
   );
@@ -159,7 +159,7 @@ function Play({ set, initial, rand, again }: { set: SetId; initial: FlashRound; 
       <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 pb-4 pt-1">
         <p aria-live="polite" className={`min-h-8 text-center text-2xl font-black ${phase.kind === 'right' || told ? 'text-good' : ''}`}>{prompt}</p>
         {toMove && <p className="text-center font-bold text-ink-soft">{toMove}</p>}
-        <Board scene={scene} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={!!player && showsSquareNames(player)}
+        <Board scene={scene} squareNames={!!player && showsSquareNames(player)}
           onSquare={phase.kind === 'ask' && ask.kind === 'where' ? answer : undefined}
           tapMarks={tap ? (phase.kind === 'right' ? { right: tap } : { wrong: tap }) : {}} />
         {(phase.kind === 'ask' || told) && ask.kind === 'result' && (
