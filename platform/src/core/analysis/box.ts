@@ -1,9 +1,22 @@
 import type { Color, Square } from '../types';
 import { squareName, type Board } from './board';
 import { attacksFrom } from './attacks';
-import { KING_OFFSETS, emptyGrid, onBoard } from './internal';
+import { BISHOP_DIRS, KING_OFFSETS, ROOK_DIRS, emptyGrid, onBoard } from './internal';
 
-export type KingBox = { king: Square; color: Color; cells: Square[] };
+/** One direction of an attacker's line that walls the box: from the piece up to `to` (the first occupied square or the edge). */
+export type BoxLine = { from: Square; to: Square; hole?: { to: Square } };
+export type KingBox = {
+  king: Square; color: Color; cells: Square[];
+  /** Box squares the king reaches only through holes: lines blocked by their own side's pieces. */
+  escape: Square[];
+  lines: BoxLine[];
+  /** The attacking king and the squares around it: a wall too. */
+  guard: { king: Square; cells: Square[] } | null;
+  /** Squares next to both kings, where neither king may step. */
+  noMansLand: Square[];
+  /** Attacking pieces next to the lone king that nothing defends: it can take them. */
+  hanging: Square[];
+};
 
 /**
  * The box of a lone king (its side has only the king, the other side more): every square that king could
@@ -11,25 +24,15 @@ export type KingBox = { king: Square; color: Color; cells: Square[] };
  * Attacks are counted with the lone king lifted off the board, so a line runs on past it. The king's own
  * square is in the box. No lone king, or two, gives null.
  */
-export function kingBox(board: Board): KingBox | null {
-  const cells = board.flat().filter((c) => c !== null);
-  const lone = (['w', 'b'] as const).filter((col) => cells.every((c) => c.color !== col || c.type === 'k'));
-  if (lone.length !== 1) return null;
-  const color = lone[0]!;
-  const king = cells.find((c) => c.color === color && c.type === 'k');
-  if (!king) return null;
-  const lifted = board.map((row) => row.map((c) => (c === king ? null : c)));
-  const wall = emptyGrid(false);
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    const p = lifted[r]![c];
-    if (!p) continue;
-    wall[r]![c] = true;
-    for (const [ar, ac] of attacksFrom(lifted, r, c)) wall[ar]![ac] = true;
-  }
-  const start = { row: 8 - Number(king.square[1]), col: king.square.charCodeAt(0) - 97 };
+type RC = [number, number];
+const rc = (sq: Square): RC => [8 - Number(sq[1]), sq.charCodeAt(0) - 97];
+const near = (a: RC, b: RC) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
+
+/** The squares a king can walk to from `from`, stepping only on squares that are not walls. */
+function walk(from: RC, wall: boolean[][]): Square[] {
   const seen = emptyGrid(false);
-  seen[start.row]![start.col] = true;
-  const queue: [number, number][] = [[start.row, start.col]];
+  seen[from[0]]![from[1]] = true;
+  const queue: RC[] = [from];
   const out: Square[] = [];
   while (queue.length) {
     const [r, c] = queue.shift()!;
@@ -41,5 +44,87 @@ export function kingBox(board: Board): KingBox | null {
       queue.push([nr, nc]);
     }
   }
-  return { king: king.square, color, cells: out };
+  return out;
+}
+
+/** Walls: every piece's square and the squares it attacks. `solo` sees each piece alone on the board. */
+function walls(board: Board, color: Color, solo: boolean): boolean[][] {
+  const wall = emptyGrid(false);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = board[r]![c];
+    if (!p || p.color !== color) continue;
+    const view = solo ? board.map((row, ri) => row.map((x, ci) => (ri === r && ci === c ? x : x && x.color !== color ? x : null))) : board;
+    wall[r]![c] = true;
+    for (const [ar, ac] of attacksFrom(view, r, c)) wall[ar]![ac] = true;
+  }
+  return wall;
+}
+
+/**
+ * The box of a lone king (its side has only the king, the other side more): every square that king could
+ * walk to if the other side stood still, stepping only on empty squares the other side does not attack.
+ * Attacks are counted with the lone king lifted off the board, so a line runs on past it. The king's own
+ * square is in the box. No lone king, or two, gives null.
+ * Also what walls it: the attacker's lines (with the holes its own pieces make in them), its king, and the
+ * escape route, the box squares the king could not reach if the lines saw through their own pieces.
+ */
+export function kingBox(board: Board): KingBox | null {
+  const cells = board.flat().filter((c) => c !== null);
+  const lone = (['w', 'b'] as const).filter((col) => cells.every((c) => c.color !== col || c.type === 'k'));
+  if (lone.length !== 1) return null;
+  const color = lone[0]!;
+  const them: Color = color === 'w' ? 'b' : 'w';
+  const king = cells.find((c) => c.color === color && c.type === 'k');
+  if (!king) return null;
+  const lifted = board.map((row) => row.map((c) => (c === king ? null : c)));
+  const start = rc(king.square);
+  const out = walk(start, walls(lifted, them, false));
+  const ideal = new Set(walk(start, walls(lifted, them, true)));
+  const inBox = new Set<string>(out);
+  const escape = out.filter((sq) => !ideal.has(sq));
+
+  const lines: BoxLine[] = [];
+  const touches = (r: number, c: number) => out.some((sq) => near(rc(sq), [r, c]));
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = lifted[r]![c];
+    if (!p || p.color !== them || !'qrb'.includes(p.type)) continue;
+    const dirs = p.type === 'q' ? [...BISHOP_DIRS, ...ROOK_DIRS] : p.type === 'r' ? ROOK_DIRS : BISHOP_DIRS;
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc, last: RC | null = null, border = false;
+      while (onBoard(nr, nc)) {
+        last = [nr, nc];
+        if (touches(nr, nc)) border = true;
+        if (lifted[nr]![nc]) break;
+        nr += dr; nc += dc;
+      }
+      if (!last) continue;
+      const blocker = lifted[last[0]]![last[1]];
+      let hole: { to: Square } | undefined;
+      if (blocker && blocker.color === them) {
+        let hr = last[0] + dr, hc = last[1] + dc, end: RC | null = null, opens = false;
+        while (onBoard(hr, hc) && !lifted[hr]![hc]) {
+          end = [hr, hc];
+          if (inBox.has(squareName(hr, hc))) opens = true;
+          hr += dr; hc += dc;
+        }
+        if (end && opens) hole = { to: squareName(end[0], end[1]) };
+      }
+      if (border || hole) lines.push({ from: squareName(r, c), to: squareName(last[0], last[1]), ...(hole ? { hole } : {}) });
+    }
+  }
+
+  const theirKing = cells.find((c) => c.color === them && c.type === 'k');
+  const around = (k: RC) => KING_OFFSETS.map(([dr, dc]) => [k[0] + dr, k[1] + dc] as RC).filter(([a, b]) => onBoard(a, b));
+  const guard = theirKing ? { king: theirKing.square, cells: around(rc(theirKing.square)).map(([a, b]) => squareName(a, b)).sort() } : null;
+  const noMansLand = theirKing ? around(start).filter((x) => near(x, rc(theirKing.square))).map(([a, b]) => squareName(a, b)) : [];
+
+  const hanging: Square[] = [];
+  for (const [r, c] of around(start)) {
+    const p = lifted[r]![c];
+    if (!p || p.color !== them || p.type === 'k') continue;
+    const others = lifted.map((row, ri) => row.map((x, ci) => (ri === r && ci === c ? null : x)));
+    const defended = others.some((row, ri) => row.some((x, ci) => x?.color === them && attacksFrom(others, ri, ci).some(([a, b]) => a === r && b === c)));
+    if (!defended) hanging.push(squareName(r, c));
+  }
+  return { king: king.square, color, cells: out, escape, lines, guard, noMansLand, hanging };
 }

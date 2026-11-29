@@ -37,3 +37,41 @@ describe('the lone king\'s box', () => {
     expect(analyse('8/8/8/3k4/8/8/8/R3K3 w - - 0 1' as Fen, { pieces: 'pieces', strategy: 'kings', box: true }).box?.cells).toHaveLength(48);
   });
 });
+
+describe('the box walls', () => {
+  const QR = '8/8/8/4k3/8/4K2R/5Q2/8 w - - 0 1';
+  test('the white king blocks the rook and the queen: the squares the holes open are the escape route', () => {
+    const b = box(QR)!;
+    expect(b.cells).toHaveLength(26);
+    expect([...b.escape].sort()).toEqual(['a3', 'a7', 'b3', 'b6', 'c3', 'c5']);
+  });
+  test('a line blocked by its own king carries the hole past it', () => {
+    const b = box(QR)!;
+    const rook = b.lines.find((l) => l.from === 'h3' && l.to === 'e3')!;
+    expect(rook.hole).toEqual({ to: 'a3' });
+    const diag = b.lines.find((l) => l.from === 'f2' && l.to === 'e3')!;
+    expect(diag.hole).toEqual({ to: 'a7' });
+  });
+  test('only lines that border the box or have a hole are walls', () => {
+    const b = box(QR)!;
+    expect(b.lines.find((l) => l.from === 'f2' && l.to === 'f1')).toBeUndefined();
+    expect(b.lines.find((l) => l.from === 'f2' && l.to === 'f8')).toBeDefined();
+    expect(b.lines.find((l) => l.from === 'h3' && l.to === 'h8')).toBeUndefined();
+  });
+  test('the attacking king is a wall too, and the squares next to both kings are no man\'s land', () => {
+    const b = box(QR)!;
+    expect(b.guard).toEqual({ king: 'e3', cells: ['d4', 'e4', 'f4', 'd3', 'f3', 'd2', 'e2', 'f2'].sort() });
+    expect([...b.noMansLand].sort()).toEqual(['d4', 'e4', 'f4']);
+  });
+  test('the queen mate with a hole behind the white king', () => {
+    const b = box('8/5k2/8/8/3Q1K2/8/8/8 b - - 0 1')!;
+    expect([...b.escape].sort()).toEqual(['e1', 'e2', 'f1', 'g2', 'h1', 'h2', 'h3', 'h4']);
+    expect(b.lines.find((l) => l.from === 'd4' && l.to === 'f4')?.hole).toEqual({ to: 'h4' });
+  });
+  test('no hole, no escape; a piece the lone king can take is hanging', () => {
+    const b = box('8/8/8/4k3/4Q3/8/8/4K3 b - - 0 1')!;
+    expect(b.escape).toEqual([]);
+    expect(b.hanging).toEqual(['e4']);
+    expect(box('8/8/8/4k3/4Q3/4K3/8/8 b - - 0 1')!.hanging).toEqual([]);
+  });
+});
