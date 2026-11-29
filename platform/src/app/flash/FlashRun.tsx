@@ -58,7 +58,7 @@ function Round({ set }: { set: SetId }) {
   useEffect(() => {
     const after = (ms: number, then: () => void) => { const id = setTimeout(then, ms); return () => clearTimeout(id); };
     switch (phase.kind) {
-      case 'ready': return after(READY_MS, () => setPhase({ kind: flashing ? 'flash' : 'ask' }));
+      case 'ready': return currentTask(round) ? after(READY_MS, () => setPhase({ kind: flashing ? 'flash' : 'ask' })) : undefined;
       case 'flash': return after(round.setState.ms, () => setPhase({ kind: 'ask' }));
       case 'ask': askedAt.current = Date.now(); return undefined;
       case 'right': return after(RIGHT_MS, () => nextRef.current(round));
@@ -66,7 +66,6 @@ function Round({ set }: { set: SetId }) {
     }
   }, [phase, round, flashing]);
 
-  if (!task && phase.kind !== 'end' && phase.kind !== 'right' && phase.kind !== 'wrong') return <Redirect to="/flash" replace />;
 
   const answer = (value: Square | 'win' | 'draw') => {
     if (phase.kind !== 'ask' || !task) return;
@@ -76,10 +75,21 @@ function Round({ set }: { set: SetId }) {
     setPhase({ kind: right ? 'right' : 'wrong', task, fen: shown, ...(value !== 'win' && value !== 'draw' ? { tap: value } : {}) });
   };
 
+  const total = Math.min(round.queue.length, ROUND_SIZE);
+  const empty = !task && phase.kind === 'ready';
   const topBar = (
     <TopBar title={t(`flashSet_${set}`)} up={{ to: '/flash', label: t('flash') }}
-      extra={phase.kind !== 'end' && <span className="font-bold text-ink-soft">{Math.min(round.answers.length + (phase.kind === 'right' || phase.kind === 'wrong' ? 0 : 1), ROUND_SIZE)}/{ROUND_SIZE}</span>} />
+      extra={phase.kind !== 'end' && !empty && <span className="font-bold text-ink-soft">{Math.min(round.answers.length + (phase.kind === 'right' || phase.kind === 'wrong' ? 0 : 1), total)}/{total}</span>} />
   );
+
+  if (empty) {
+    return (
+      <>
+        {topBar}
+        <main className="mx-auto max-w-xl p-6 text-center"><p className="text-xl font-bold">{t('flashEmpty')}</p></main>
+      </>
+    );
+  }
 
   if (phase.kind === 'end') {
     const score = round.answers.filter((a) => a.right).length;
@@ -87,7 +97,7 @@ function Round({ set }: { set: SetId }) {
       <>
         {topBar}
         <main className="mx-auto flex max-w-xl flex-col items-center gap-4 p-6 text-center">
-          <p className="text-4xl font-black">{t('flashScore', { n: score })}</p>
+          <p className="text-4xl font-black">{t('flashScore', { n: score, total: round.answers.length })}</p>
           <p className="text-xl font-bold">{flashing ? t('flashTime', { s: seconds(round.setState.ms, locale) }) : t('flashNoFlash')}</p>
           {flashing && <p className="text-ink-soft">{t('flashBest', { s: seconds(round.setState.bestMs, locale) })}</p>}
           <Button onPress={() => { setRound(fresh()); setPhase({ kind: 'ready' }); }}>{t('flashAgain')}</Button>

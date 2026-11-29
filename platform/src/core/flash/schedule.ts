@@ -44,6 +44,19 @@ export function chooseTasks(state: FlashState, set: SetId, content: FlashContent
     const task = generateTask(set, rand, content);
     if (task && !(task.key in state.tasks)) add(task);
   }
+
+  // Then the rest of this set's history: soonest due first, then least recently seen.
+  const rest = Object.entries(state.tasks)
+    .filter(([key]) => key.startsWith(`${set}|`) && !keys.has(key))
+    .sort(([, a], [, b]) => a.dueRound - b.dueRound || a.lastRound - b.lastRound);
+  for (const [key] of rest) {
+    if (chosen.length >= size) break;
+    const task = taskFromKey(key, content);
+    if (task) add(task);
+  }
+
+  // A set with fewer possible tasks than a round (a few lesson positions) repeats them in order.
+  for (let i = 0, n = chosen.length; n && chosen.length < size; i++) chosen.push(chosen[i % n]!);
   return chosen;
 }
 

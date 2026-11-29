@@ -144,6 +144,18 @@ describe('Błysk: playing a round', () => {
     expect(screen.getByText('1/10')).toBeTruthy();
   });
 
+  test('a set with no tasks yet says so instead of leaving', async () => {
+    const store = await withPlayer();
+    store.setState({ flashContent: () => ({ positions: [] }) });
+    const { history } = mount(<AppRoutes />, { store, path: '/flash/lesson-positions' });
+    await tick(0);
+    expect(history.at(-1)).toBe('/flash/lesson-positions');
+    expect(screen.getByText('Na razie nie ma tu zadań.')).toBeTruthy();
+    await tick(5000);
+    expect(screen.getByText('Na razie nie ma tu zadań.')).toBeTruthy();
+    expect(screen.queryByText('Uwaga…')).toBeNull();
+  });
+
   test('an unknown set goes back to the list', async () => {
     const store = await withPlayer();
     const { history } = mount(<AppRoutes />, { store, path: '/flash/nope' });

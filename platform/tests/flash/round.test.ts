@@ -64,3 +64,19 @@ describe('finishRound', () => {
     expect(Object.keys(next.tasks).length).toBeGreaterThan(0);
   });
 });
+
+describe('rounds stay full', () => {
+  const lesson: FlashContent = { positions: ['4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' as never, 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1' as never] };
+  for (const [set, c] of [['king-alone', content], ['lesson-positions', lesson]] as const) {
+    test(`${set}: 40 all-right rounds in a row each have 10 tasks`, () => {
+      let state: FlashState = EMPTY_FLASH;
+      for (let i = 0; i < 40; i++) {
+        let r = startRound(state, set, c, 100 + i);
+        expect(r.queue, `round ${i + 1}`).toHaveLength(10);
+        r = play(r, Array<boolean>(10).fill(true));
+        expect(r.answers, `round ${i + 1}`).toHaveLength(10);
+        state = finishRound(state, r);
+      }
+    });
+  }
+});

@@ -54,6 +54,13 @@ describe('chooseTasks', () => {
     }
     expect(found).toBe(true);
   });
+  test('when new tasks run out, the rest of the set fills the round: soonest due, then least recently seen, then repeats', () => {
+    const lesson: FlashContent = { positions: ['4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' as never, 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1' as never] };
+    const [k1, k2, k3, k4] = ['e8', 'e1'].flatMap((s) => lesson.positions.map((f) => `lesson-positions|${f}|${s}`));
+    const tasks = { [k1!]: hist({ dueRound: 9, lastRound: 1 }), [k2!]: hist({ dueRound: 7, lastRound: 2 }), [k3!]: hist({ dueRound: 9, lastRound: 0 }), [k4!]: hist({ dueRound: 8, lastRound: 3 }) };
+    const r = chooseTasks({ round: 5, sets: {}, tasks }, 'lesson-positions', lesson, seeded(1)).map((t) => t.key);
+    expect(r).toEqual([k2, k4, k3, k1, k2, k4, k3, k1, k2, k4]);
+  });
   test('unknown keys are skipped', () => {
     const s: FlashState = { round: 2, sets: {}, tasks: { 'win-or-draw|garbage|result': hist({ dueRound: 1 }) } };
     const r = chooseTasks(s, 'win-or-draw', content, seeded(1));
