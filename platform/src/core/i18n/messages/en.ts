@@ -227,6 +227,8 @@ export const en = {
   flashWinOrDraw: "Win or draw?",
   flashWin: "Win",
   flashDraw: "Draw",
+  flashWasWin: "It was a win.",
+  flashWasDraw: "It was a draw.",
   flashTime: "Flash: {s} s",
   flashNoFlash: "no flash",
   flashScore: "{n} of {total}",

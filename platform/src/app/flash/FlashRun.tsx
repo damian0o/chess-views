@@ -117,22 +117,33 @@ function Round({ set }: { set: SetId }) {
   const tap = phase.kind === 'right' || phase.kind === 'wrong' ? phase.tap : undefined;
   const ask = shownTask.ask;
   const question = ask.kind === 'where' ? t(`flashWhere_${ask.piece.color}${ask.piece.type}`) : t('flashWinOrDraw');
-  const prompt = phase.kind === 'ready' ? t('flashReady') : phase.kind === 'flash' ? ' ' : phase.kind === 'right' ? '✓' : question;
+  const told = phase.kind === 'wrong' && ask.kind === 'result';
+  const prompt = phase.kind === 'ready' ? t('flashReady') : phase.kind === 'flash' ? ' '
+    : phase.kind === 'right' ? '✓' : told ? t(ask.answer === 'win' ? 'flashWasWin' : 'flashWasDraw') : question;
   const toMove = (ENDGAME_FLASH_SETS as readonly string[]).includes(set) ? t(shownTask.toMove === 'b' ? 'toMoveBlack' : 'toMoveWhite') : null;
 
   return (
     <>
       {topBar}
       <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 pb-4 pt-1">
-        <p aria-live="polite" className={`min-h-8 text-center text-2xl font-black ${phase.kind === 'right' ? 'text-good' : ''}`}>{prompt}</p>
+        <p aria-live="polite" className={`min-h-8 text-center text-2xl font-black ${phase.kind === 'right' || told ? 'text-good' : ''}`}>{prompt}</p>
         {toMove && <p className="text-center font-bold text-ink-soft">{toMove}</p>}
         <Board scene={scene} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={!!player && showsSquareNames(player)}
           onSquare={phase.kind === 'ask' && ask.kind === 'where' ? answer : undefined}
           tapMarks={tap ? (phase.kind === 'right' ? { right: tap } : { wrong: tap }) : {}} />
-        {phase.kind === 'ask' && ask.kind === 'result' && (
+        {(phase.kind === 'ask' || told) && ask.kind === 'result' && (
           <div className="grid grid-cols-2 gap-3">
-            <Button className="min-h-16 text-xl" onPress={() => answer('win')}>{t('flashWin')}</Button>
-            <Button className="min-h-16 text-xl" tone="secondary" onPress={() => answer('draw')}>{t('flashDraw')}</Button>
+            {(['win', 'draw'] as const).map((v) => {
+              // After a wrong answer both stay, disabled: the right one in the good colour, the chosen (other) one in the bad.
+              const mark = !told ? undefined : v === ask.answer ? 'right' : 'wrong';
+              return (
+                <Button key={v} className={`min-h-16 text-xl ${mark ? 'disabled:opacity-100!' : ''}`} data-mark={mark}
+                  tone={mark === 'right' ? 'good' : mark === 'wrong' ? 'danger' : v === 'win' ? 'primary' : 'secondary'}
+                  isDisabled={told} onPress={() => answer(v)}>
+                  {t(v === 'win' ? 'flashWin' : 'flashDraw')}
+                </Button>
+              );
+            })}
           </div>
         )}
         {phase.kind === 'wrong' && <Button className="min-h-16 text-xl" onPress={() => next(round)}>{t('next')}</Button>}

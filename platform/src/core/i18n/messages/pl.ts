@@ -228,6 +228,8 @@ export const pl: Record<keyof typeof en, Message> = {
   flashWinOrDraw: "Wygrana czy remis?",
   flashWin: "Wygrana",
   flashDraw: "Remis",
+  flashWasWin: "To była wygrana.",
+  flashWasDraw: "To był remis.",
   flashTime: "Błysk: {s} s",
   flashNoFlash: "bez błysku",
   flashScore: "{n} z {total}",

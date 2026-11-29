@@ -1,11 +1,12 @@
 import { Button as AriaButton, type ButtonProps } from 'react-aria-components';
 
-type Tone = 'primary' | 'secondary' | 'quiet' | 'danger';
+type Tone = 'primary' | 'secondary' | 'quiet' | 'danger' | 'good';
 const TONE: Record<Tone, string> = {
   primary: 'bg-accent text-accent-ink shadow-card hover:brightness-110',
   secondary: 'bg-accent-2 text-accent-2-ink shadow-card hover:brightness-110',
   quiet: 'bg-card text-ink ring-2 ring-ink/15 hover:ring-ink/30',
   danger: 'bg-bad text-bad-ink shadow-card hover:brightness-110',
+  good: 'bg-good text-good-ink shadow-card hover:brightness-110',
 };
 
 /** A big, friendly, accessible button. */

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AppRoutes } from '../../src/app/App';
 import { makeStore, mount } from './helpers/harness';
+import { seeded } from '../../src/core/random';
 
 const withPlayer = async () => { const s = makeStore(); await s.getState().addPlayer({ name: 'Ola' }); return s; };
 const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
@@ -106,7 +107,33 @@ describe('Błysk: playing a round', () => {
     expect(screen.getByRole('button', { name: 'Remis' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Wygrana' }));
     expect(screen.queryByText('✓') ?? screen.queryByRole('button', { name: 'Dalej' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Wygrana' })).toBeNull();
+    // Right: the buttons go; wrong: they stay, disabled, next to Dalej.
+    expect((screen.queryByRole('button', { name: 'Wygrana' }) as HTMLButtonElement | null)?.disabled ?? true).toBe(true);
+  });
+
+  test('a wrong Wygrana czy remis? shows the right answer and both buttons, the chosen one marked wrong', async () => {
+    const store = await withPlayer();
+    vi.spyOn(Math, 'random').mockImplementation(seeded(11));
+    mount(<AppRoutes />, { store, path: '/flash/win-or-draw' });
+    const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+    const seen = new Set<string>();
+    for (let i = 0; i < 10 && seen.size < 2; i++) {
+      await tick(0);
+      await tick(700);
+      const choice = seen.has('Wygrana') ? 'Remis' : 'Wygrana';
+      fireEvent.click(button(choice));
+      if (screen.queryByText('✓')) { await tick(600); continue; }
+      seen.add(choice);
+      const other = choice === 'Wygrana' ? 'Remis' : 'Wygrana';
+      const told = screen.getByText(choice === 'Wygrana' ? 'To był remis.' : 'To była wygrana.');
+      expect(told.className).toContain('text-good');
+      expect(button(choice).disabled).toBe(true);
+      expect(button(other).disabled).toBe(true);
+      expect(button(choice).dataset.mark).toBe('wrong');
+      expect(button(other).dataset.mark).toBe('right');
+      fireEvent.click(button('Dalej'));
+    }
+    expect([...seen].sort()).toEqual(['Remis', 'Wygrana']);
   });
 
   test('the board after the flash renders without a king', async () => {
