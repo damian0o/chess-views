@@ -246,7 +246,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       <TopBar title={entry?.name ?? t('freeBoard')} up={upFrom}
         extra={entry ? <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} /> : undefined} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <div className="relative">
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
@@ -296,7 +296,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
               onChange={(e) => s.setPly(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
           )}
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           {!playing && <p role="status" aria-label={t('gameStatus')} className="text-lg font-black">{(() => {
             const st = session.game.status(session.ply);
             const side = t(scene.fen.split(' ')[1] === 'b' ? 'toMoveBlack' : 'toMoveWhite');
