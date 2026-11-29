@@ -38,7 +38,8 @@ function Round({ set }: { set: SetId }) {
     const seed = Math.floor(Math.random() * 2 ** 31);
     rand.current = seeded(seed + 1);
     const s = store.getState();
-    return startRound(s.flashState(), set, s.flashContent(), seed);
+    // Only "Pozycje z lekcji" draws on lessons and the library.
+    return startRound(s.flashState(), set, set === 'lesson-positions' ? s.flashContent() : { positions: [] }, seed);
   };
   const [round, setRound] = useState<FlashRound>(fresh);
   const [phase, setPhase] = useState<Phase>({ kind: 'ready' });

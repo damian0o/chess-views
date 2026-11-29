@@ -144,6 +144,20 @@ describe('Błysk: playing a round', () => {
     expect(screen.getByText('1/10')).toBeTruthy();
   });
 
+  test('only Pozycje z lekcji builds the lesson content', async () => {
+    const store = await withPlayer();
+    const content = vi.fn(store.getState().flashContent);
+    store.setState({ flashContent: content });
+    mount(<AppRoutes />, { store, path: '/flash/king-alone' });
+    await tick(0);
+    expect(screen.getByText('Uwaga…')).toBeTruthy();
+    expect(content).not.toHaveBeenCalled();
+    cleanup();
+    mount(<AppRoutes />, { store, path: '/flash/lesson-positions' });
+    await tick(0);
+    expect(content).toHaveBeenCalled();
+  });
+
   test('a set with no tasks yet says so instead of leaving', async () => {
     const store = await withPlayer();
     store.setState({ flashContent: () => ({ positions: [] }) });
