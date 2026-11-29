@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AppRoutes } from '../../src/app/App';
 import { EngineProvider } from '../../src/app/engine';
 import type { WorkerLike } from '@core/engine/wasm';
@@ -120,7 +120,8 @@ describe('playing against the computer', () => {
   });
   test('the game\'s controls sit in one row right under the board, with the box count', async () => {
     await open({ fen: QUEEN, box: '1' });
-    const board = document.querySelector('[data-board]')!;
+    // The board sits in a wrapper that also holds the end-of-game banner; the row comes right after it.
+    const board = document.querySelector('[data-board]')!.parentElement!;
     const start = screen.getByRole('button', { name: 'Zagraj z komputerem' });
     expect(board.nextElementSibling?.contains(start)).toBe(true);
     fireEvent.click(start);
@@ -197,7 +198,7 @@ describe('the box hints under the board', () => {
   test('three switches sit by the box count; Kierunek draws an arrow to the edge, Twój król the squares for the white king', async () => {
     await open({ fen: PUSH, box: '1' });
     const sw = (name: string) => screen.getByRole('button', { name });
-    for (const n of ['Kierunek', 'Ile mniej', 'Twój król', 'Pat']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
+    for (const n of ['Kierunek', 'Ile mniej', 'Twój król', 'Pat', 'Mat']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
     expect(document.querySelector('[data-push]')).toBeNull();
     fireEvent.click(sw('Kierunek'));
     expect(document.querySelector('[data-push]')?.getAttribute('data-push')).toBe('f7-f8');
@@ -221,10 +222,12 @@ describe('the box hints under the board', () => {
   });
   // The user's board: queen e7, king f5 against king h5. Qh7 and Qg5 are mate, Qf6 is stalemate.
   const NEAR = '8/4Q3/8/5K1k/8/8/8/8 w - - 0 1';
-  test('a mating move says Mat, not a number', async () => {
+  test('Mat is its own switch: off, a mating move shows a number; on, it says Mat', async () => {
     await open({ fen: NEAR, box: '1', gain: '1' });
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('e7');
+    expect(document.querySelector('[data-gain="h7"]')?.textContent).toBe('−2');
+    fireEvent.click(screen.getByRole('button', { name: 'Mat' }));   // the queen stays picked
     expect(document.querySelector('[data-gain="h7"]')?.textContent).toBe('Mat');
     expect(document.querySelector('[data-gain="g5"]')?.textContent).toBe('Mat');
   });
@@ -235,5 +238,22 @@ describe('the box hints under the board', () => {
     expect(document.querySelector('[data-gain="f6"]')?.textContent).toBe('−1');
     fireEvent.click(screen.getByRole('button', { name: 'Pat' }));   // the queen stays picked
     expect(document.querySelector('[data-gain="f6"]')?.textContent).toBe('Pat');
+  });
+});
+
+describe('the end of the game is plain to see', () => {
+  const NEAR = '8/4Q3/8/5K1k/8/8/8/8 w - - 0 1';
+  test('a mate puts a big banner on the board with Zagraj jeszcze raz, and the box line says it is closed', async () => {
+    await open({ fen: NEAR, box: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    expect(document.querySelector('[data-game-end]')).toBeNull();
+    tap('e7', 'h7');
+    const banner = await waitFor(() => { const b = document.querySelector('[data-game-end]'); expect(b).not.toBeNull(); return b!; });
+    expect(banner.getAttribute('data-game-end')).toBe('won');
+    expect(banner.textContent).toContain('Mat! Brawo, wygrywasz.');
+    expect(screen.getByText('Mat! Pudełko zamknięte.')).toBeTruthy();
+    fireEvent.click(within(banner as HTMLElement).getByRole('button', { name: 'Zagraj jeszcze raz' }));
+    await waitFor(() => expect(document.querySelector('[data-game-end]')).toBeNull());
+    expect(screen.getByText('Twój ruch: dotknij bierki, potem pola.')).toBeTruthy();
   });
 });

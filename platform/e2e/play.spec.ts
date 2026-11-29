@@ -55,3 +55,17 @@ test('the box hints: an arrow to the edge, the king\'s square, and how much each
   expect(await page.locator('[data-gain]').count()).toBeGreaterThan(0);
   await page.screenshot({ path: test.info().outputPath('hints.png') });
 });
+
+test('a mate puts a banner on the board you cannot miss', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto(`./#/board?fen=${encodeURIComponent('8/4Q3/8/5K1k/8/8/8/8 w - - 0 1')}&box=1`);
+  await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
+  await page.getByRole('gridcell', { name: /^e7\b/ }).click();
+  await page.getByRole('gridcell', { name: /^h7\b/ }).click();
+  const banner = page.locator('[data-game-end="won"]');
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText('Mat! Brawo, wygrywasz.');
+  await page.screenshot({ path: test.info().outputPath('won.png') });
+  await banner.getByRole('button', { name: 'Zagraj jeszcze raz' }).click();
+  await expect(banner).toBeHidden();
+});

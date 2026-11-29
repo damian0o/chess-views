@@ -33,6 +33,7 @@ import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
 
 const ALL_OPTIONS = [...OPTION_IDS];
+const END_TONE = { won: 'bg-[var(--board-good)] text-white', lost: 'bg-ink text-surface', draw: 'bg-accent text-accent-ink' } as const;
 
 /** The address on screen, its query in one spelling so it compares with sessionHref. */
 const addressOf = (path: string, search: string) => { const q = new URLSearchParams(search).toString(); return q ? `${path}?${q}` : path; };
@@ -144,15 +145,20 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const sessionView = sessionScene(session);
   const scene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
   const names = !!player && showsSquareNames(player);
+  // How the game ended, for the banner on the board.
+  const ended = play.game ? playEnd(play.game) : null;
+  const gameEnd = play.game && ended ? (ended.kind === 'mate'
+    ? (ended.winner === play.game.me ? { tone: 'won' as const, emoji: '🏆', text: t('playWon') } : { tone: 'lost' as const, emoji: '🤖', text: t('playLost') })
+    : { tone: 'draw' as const, emoji: '🤝', text: t(ended.kind === 'stalemate' ? 'playStalemate' : ended.reason === 'fifty' ? 'playDrawFifty' : 'playDrawMaterial') }) : null;
   // While playing, the box line says how much the box changed since the child's previous turn.
   const before = play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
-  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale' };
+  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate' };
   const boxLine = session.look.box
     ? (
       <div className="flex flex-wrap items-center gap-2">
         <p data-box-count className="font-black">{scene.data.box
-          ? (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
+          ? ended?.kind === 'mate' ? t('boxMated') : (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
           : t('boxNone')}</p>
         {scene.data.box && (
           <div role="group" aria-label={t('hintGroup')} className="flex flex-wrap gap-1.5">
@@ -169,8 +175,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     : null;
   const canPlay = !!fen && judgeable(fen as Fen);
   // A dot's label: Mat for a mating move, Pat for stalemate (only with its switch), else how much the box changes.
-  const dotGain = (g: BoxGain, stale: boolean): DotGain => {
-    if (g.mate) return { text: t('gainMate'), tone: 'good' };
+  const dotGain = (g: BoxGain, stale: boolean, mate: boolean): DotGain => {
+    if (mate && g.mate) return { text: t('gainMate'), tone: 'good' };
     if (stale && g.warn === 'stalemate') return { text: t('gainStale'), tone: 'danger' };
     const text = g.delta < 0 ? `−${-g.delta}` : g.delta > 0 ? `+${g.delta}` : '0';
     return g.warn === 'hanging' ? { text, tone: 'danger' } : { text };
@@ -181,7 +187,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     ? {
       from: pick.from,
       to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square),
-      ...(session.look.gain ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, dotGain(g, !!session.look.stale)])) } : {}),
+      ...(session.look.gain ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate)])) } : {}),
     }
     : undefined;
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
@@ -197,10 +203,20 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
         extra={entry ? <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} /> : undefined} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex flex-col gap-3">
+          <div className="relative">
           <Board scene={scene} flip={session.flip} pieceStyle={player?.pieceStyle ?? 'images'} squareNames={names} knightSquare={knight}
             onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pick.from ? { right: pick.from } : {}} picked={picked}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
+            {gameEnd && (
+              // The end of the game, big and on the board, so it cannot be missed.
+              <div data-game-end={gameEnd.tone} role="alert"
+                className={`absolute inset-x-0 top-1/2 z-40 mx-auto flex w-[min(86%,26rem)] -translate-y-1/2 flex-col items-center gap-3 rounded-card border-4 border-white p-4 text-center shadow-card ${END_TONE[gameEnd.tone]}`}>
+                <p className="text-2xl font-black">{gameEnd.emoji} {gameEnd.text}</p>
+                <Button onPress={play.restart}>{t('playAgain')}</Button>
+              </div>
+            )}
+          </div>
           {(boxLine || playing || canPlay) && (
             // Right under the board, so nothing needs scrolling: the box count and the game's controls.
             <div data-under-board className="flex flex-col gap-2">

@@ -46,6 +46,7 @@ function tidy(l: BoardLook): BoardLook {
     ...(l.box && l.gain ? { gain: true } : {}),
     ...(l.box && l.opp ? { opp: true } : {}),
     ...(l.box && l.stale ? { stale: true } : {}),
+    ...(l.box && l.mate ? { mate: true } : {}),
     ...(l.diamond ? { diamond: true } : {}),
     ...(l.engine ? { engine: true } : {}),
   };
