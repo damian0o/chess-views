@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'vitest';
+import { boardFromFen, kingBox, analyse } from '@core/analysis/index';
+import { lookOf } from '../src/content/resolve';
+import type { Fen } from '@core/types';
+
+const box = (fen: string) => kingBox(boardFromFen(fen));
+
+describe('the lone king\'s box', () => {
+  test('a rook on a1 and the king on e1 shut the black king off the a-file and the first rank up to the king', () => {
+    const b = box('8/8/8/3k4/8/8/8/R3K3 w - - 0 1')!;
+    expect(b.king).toBe('d5');
+    expect(b.color).toBe('b');
+    expect(b.cells).toHaveLength(48);
+    for (const sq of ['a5', 'b1', 'd2', 'e2', 'f2']) expect(b.cells).not.toContain(sq);
+    for (const sq of ['d5', 'b2', 'h8', 'g2', 'g1']) expect(b.cells).toContain(sq);
+  });
+  test('a queen\'s file and diagonals are walls; squares beyond the file are not in the box', () => {
+    const b = box('8/8/8/4k3/8/8/8/3QK3 w - - 0 1')!;
+    expect(b.cells).toContain('e5');
+    for (const sq of ['d8', 'd5', 'd2', 'f3', 'g4', 'h5', 'b7', 'a4']) expect(b.cells).not.toContain(sq);
+  });
+  test('the queen stepping up shrinks the box', () => {
+    const before = box('8/8/8/4k3/8/8/8/3QK3 w - - 0 1')!.cells.length;
+    const after = box('8/8/8/4k3/8/8/3Q4/4K3 b - - 1 1')!.cells.length;
+    expect(after).toBeLessThan(before);
+  });
+  test('a white lone king is boxed too', () => {
+    expect(box('8/8/8/3K4/8/8/8/r3k3 b - - 0 1')!.color).toBe('w');
+  });
+  test('no lone king, or two lone kings: no box', () => {
+    expect(box('4k3/8/8/8/8/8/8/4K3 w - - 0 1')).toBeNull();
+    expect(box('4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1')).toBeNull();
+  });
+  test('the box view is a strategy drawing a scene can name', () => {
+    expect(lookOf('board+box')).toEqual({ pieces: 'pieces', strategy: 'box' });
+    expect(analyse('8/8/8/3k4/8/8/8/R3K3 w - - 0 1' as Fen, { pieces: 'pieces', strategy: 'box' }).box?.cells).toHaveLength(48);
+  });
+});

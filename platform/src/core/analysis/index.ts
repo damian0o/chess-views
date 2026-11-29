@@ -9,12 +9,14 @@ import { pieceSafety, type PieceSafety } from './safety';
 import { pins, type Pin } from './pins';
 import { batteryRays, crossings, rays, type BatteryRay, type Crossing, type Ray } from './roads';
 import { territory, type Territory } from './territory';
+import { kingBox, type KingBox } from './box';
 import { diamondRows, type DiamondCell } from './diamond';
 import { pawnGuards, roadRings, type PawnGuard, type RoadRing } from './rings';
 
 export * from './board';
 export * from './attacks';
 export * from './territory';
+export * from './box';
 export * from './safety';
 export * from './mobility';
 export * from './roads';
@@ -33,6 +35,8 @@ export type LayerData = {
   reach?: Mobility;
   roads?: { rays: Ray[]; batteries: BatteryRay[]; crossings: Crossing[]; rings: RoadRing[]; pawnGuards: PawnGuard[] };
   kings?: KingHouses;
+  /** null: no lone king to box. */
+  box?: KingBox | null;
   shapes?: PieceGroup[];
   diamond?: DiamondCell[][];
   knight?: KnightJump[];
@@ -61,6 +65,7 @@ export function analyse(fen: Fen, look: BoardLook): LayerData {
     out.roads = { rays: r, batteries: batteryRays(board), crossings: crossings(r), rings: roadRings(board), pawnGuards: pawnGuards(board, r) };
     out.pins = pins(board);
   }
+  if (want.has('box')) out.box = kingBox(board);
   if (want.has('kings')) out.kings = kingHouses(board, { respectPins: true });
   if (want.has('shapes')) out.shapes = pieceGroups(board);
   if (want.has('diamond')) out.diamond = diamondRows(board);

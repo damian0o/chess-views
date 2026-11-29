@@ -12,7 +12,7 @@ import { useT } from '../i18n';
 import { PIECES } from './pieces';
 import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
-import { ownerOf, TINT } from './layers/Territory';
+import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
 const pieceKey = (c: Cell) => `piece${c.color.toUpperCase()}${c.type.toUpperCase()}` as MessageKey;
@@ -46,6 +46,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
     return flip ? [7 - col + 0.5, 7 - row + 0.5] : [col + 0.5, row + 0.5];
   };
   const marks = look.strategy === 'territory' ? scene.data.territory?.mark : undefined;
+  const boxed = new Set<string>(look.strategy === 'box' ? scene.data.box?.cells ?? [] : []);
   const houses = look.strategy === 'kings' ? houseOf(scene.data.kings) : new Map<string, string>();
   const roads = look.moves === 'roads' ? scene.data.roads : undefined;
   const focus = new Set<string>(scene.focus);
@@ -85,7 +86,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
         <button type="button" role="gridcell" key={sq} aria-label={label} data-square={sq}
           ref={(el) => { if (el) refs.current.set(`${i}:${j}`, el); else refs.current.delete(`${i}:${j}`); }}
           tabIndex={stop ? 0 : -1} aria-disabled={onSquare ? undefined : true}
-          data-owner={owner} data-house={house} data-focus={focus.has(sq) ? 'true' : undefined}
+          data-owner={owner} data-box={boxed.has(sq) ? 'true' : undefined} data-house={house} data-focus={focus.has(sq) ? 'true' : undefined}
           data-tap={tapMarks?.right === sq ? 'right' : tapMarks?.wrong === sq ? 'wrong' : undefined}
           onClick={() => { setCursor([i, j]); onSquare?.(sq); }}
           onKeyDown={(e) => move(e, i, j)}
@@ -93,6 +94,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, knightSquare, p
             'relative flex items-center justify-center p-0 transition-colors duration-300 focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--board-focus)]',
             dark ? 'bg-board-dark' : 'bg-board-light',
             owner ? `after:absolute after:inset-0 after:content-[''] ${TINT[owner]}` : '',
+            boxed.has(sq) ? `after:absolute after:inset-0 after:content-[''] ${BOX_TINT}` : '',
             house ? 'shadow-[inset_0_0_0_3px_var(--board-house)]' : '',
             (focus.has(sq) || kFrom === sq) ? 'outline outline-4 -outline-offset-4 outline-[var(--board-focus)]' : '',
             tapMarks?.right === sq ? 'shadow-[inset_0_0_0_5px_var(--board-good)]' : tapMarks?.wrong === sq ? 'shadow-[inset_0_0_0_5px_var(--board-bad)]' : '',

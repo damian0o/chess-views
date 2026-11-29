@@ -11,7 +11,7 @@ export { EMPTY_FLASH, SET_IDS, type FlashState, type SetId, type SetState, type 
 
 export const PIECES_MODES = ['pieces', 'blocks', 'hidden'] as const;
 export const MOVES_DRAWINGS = ['roads', 'reach', 'knight'] as const;
-export const STRATEGY_DRAWINGS = ['territory', 'kings'] as const;
+export const STRATEGY_DRAWINGS = ['territory', 'kings', 'box'] as const;
 /** Every button of the board look picker, in the picker's order. */
 export const OPTION_IDS = [...PIECES_MODES, ...MOVES_DRAWINGS, ...STRATEGY_DRAWINGS, 'diamond', 'flip', 'names', 'engine'] as const;
 export const AGE_BANDS = ['kids', 'teens', 'adults'] as const;   // 8–12, 12–16, adult
