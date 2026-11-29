@@ -64,6 +64,10 @@ export type AgedText = z.infer<typeof AgedTextSchema>;
 
 // ---------- scenes ----------
 
+/** The box's hints: switches under the board, not picker options. */
+export const BOX_HINTS = ['push', 'gain', 'opp'] as const;
+export type BoxHint = typeof BOX_HINTS[number];
+
 export const OptionIdSchema = z.enum(OPTION_IDS);
 export type OptionId = z.infer<typeof OptionIdSchema>;
 /** What a board shows, one field per group: how the pieces look, one moves drawing, one strategy drawing, the diamond, the engine. */
@@ -73,6 +77,10 @@ export const BoardLookSchema = z.object({
   strategy: z.enum(STRATEGY_DRAWINGS).optional(),
   /** The lone king's box: a switch of its own, so it goes with any strategy drawing. */
   box: z.boolean().optional(),
+  /** Box hints, only with the box: which way to push the king, how much each move shrinks the box, where the attacking king stands. */
+  push: z.boolean().optional(),
+  gain: z.boolean().optional(),
+  opp: z.boolean().optional(),
   diamond: z.boolean().optional(),
   engine: z.boolean().optional(),
 }).refine((l) => !(l.diamond && (l.moves || l.strategy || l.box)), 'a drawing cannot be on the diamond');

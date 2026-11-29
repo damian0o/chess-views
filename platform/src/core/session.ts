@@ -1,6 +1,6 @@
 /** The free board: a position the user pasted or linked, the ply shown, the orientation and the view. */
-import { MOVES_DRAWINGS, PIECES_MODES, STRATEGY_DRAWINGS, type BoardLook, type PositionSource } from './types';
-import { PLAIN, lookOfView, turnOn } from './look';
+import { BOX_HINTS, MOVES_DRAWINGS, PIECES_MODES, STRATEGY_DRAWINGS, type BoardLook, type PositionSource } from './types';
+import { PLAIN, lookOfView, toggleHint, turnOn } from './look';
 import { loadGame, type Game } from './chess/rules';
 import { parseInput } from './analysis/input';
 import { analyse } from './analysis/index';
@@ -78,6 +78,7 @@ export function sessionParams(s: Session): URLSearchParams {
   if (s.look.moves) p.set('moves', s.look.moves);
   if (s.look.strategy) p.set('strategy', s.look.strategy);
   if (s.look.box) p.set('box', '1');
+  for (const h of BOX_HINTS) if (s.look[h]) p.set(h, '1');
   if (s.look.diamond) p.set('diamond', '1');
   if (s.look.engine) p.set('engine', '1');
   if (s.flip) p.set('flip', '1');
@@ -133,6 +134,7 @@ export function lookFromParams(p: URLSearchParams): BoardLook {
   if (strategy) look = turnOn(look, strategy);
   // The box was a strategy drawing at first: an old strategy=box link still opens it.
   if (p.get('box') === '1' || p.get('strategy') === 'box') look = turnOn(look, 'box');
+  if (look.box) for (const h of BOX_HINTS) if (p.get(h) === '1' && !look[h]) look = toggleHint(look, h);
   if (p.get('engine') === '1') look = turnOn(look, 'engine');
   if (p.get('diamond') === '1') look = turnOn(look, 'diamond');
   return look;

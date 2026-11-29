@@ -21,12 +21,13 @@ import { Arrows } from '../board/Arrows';
 import { GuessPanel, type Guess } from '../board/GuessPanel';
 import { tapGuess, type GuessState } from '@core/guess';
 import type { MessageKey } from '@core/i18n/index';
-import { OPTION_IDS, type Fen } from '@core/types';
+import { BOX_HINTS, OPTION_IDS, type BoxHint, type Fen } from '@core/types';
 import { optionStates, optionsOf } from '@core/look';
 import { analyse } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { loadGame } from '@core/chess/rules';
+import { boxGains } from '@core/boxhints';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
 
@@ -145,16 +146,35 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // While playing, the box line says how much the box changed since the child's previous turn.
   const before = play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
+  const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp' };
   const boxLine = session.look.box
-    ? <p data-box-count className="font-black">{scene.data.box
-      ? (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
-      : t('boxNone')}</p>
+    ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <p data-box-count className="font-black">{scene.data.box
+          ? (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
+          : t('boxNone')}</p>
+        {scene.data.box && (
+          <div role="group" aria-label={t('hintGroup')} className="flex flex-wrap gap-1.5">
+            {BOX_HINTS.map((h) => (
+              <button key={h} type="button" aria-pressed={!!session.look[h]} onClick={() => store.getState().toggleHint(h)}
+                className={`rounded-full border-2 border-ink px-3 py-1 text-sm font-bold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${session.look[h] ? 'bg-ink text-surface' : 'bg-surface text-ink'}`}>
+                {t(HINT_LABEL[h])}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )
     : null;
   const canPlay = !!fen && judgeable(fen as Fen);
   // The picked piece and where it can go, from the position the tap was judged on.
   const pickFen = (play.game ? fenOf(play.game) : fen) as Fen | undefined;
   const picked = pick.from && pickFen
-    ? { from: pick.from, to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square) }
+    ? {
+      from: pick.from,
+      to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square),
+      ...(session.look.gain ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, g])) } : {}),
+    }
     : undefined;
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();

@@ -4,7 +4,7 @@
  * No chess or lesson rule lives here: actions call the core.
  */
 import { createStore } from 'zustand/vanilla';
-import type { AgeBand, Avatar, Lesson, LessonId, LibraryEntry, Locale, OptionId, Profile } from '@core/types';
+import type { AgeBand, Avatar, Lesson, LessonId, BoxHint, LibraryEntry, Locale, OptionId, Profile } from '@core/types';
 import { createLocalProfileStore, defaultProfile, type ProfileSummary, type StorageLike } from '@core/storage/index';
 import { startLesson, type LessonEvent, type LessonRun } from '@core/lessons/run';
 import { recordStep, finishLesson, resumeStepId } from '@core/lessons/progress';
@@ -13,7 +13,7 @@ import { t, type MessageKey } from '@core/i18n/index';
 import { lookFromParams, openSession, sessionFromParams, stepTo, type Session } from '@core/session';
 import { parseInput } from '@core/analysis';
 import { START_FEN } from '@core/chess/rules';
-import { PLAIN, toggle } from '@core/look';
+import { PLAIN, toggle, toggleHint } from '@core/look';
 import { EMPTY_FLASH, finishRound, flashContent as buildFlashContent, type FlashContent, type FlashRound, type FlashState } from '@core/flash/index';
 
 /** The player last chosen on this device, so a reload keeps them signed in. */
@@ -42,6 +42,7 @@ export interface AppState {
   stepPly(by: number): void;
   /** Press a board look option on the free board: the look's rules, or turn the board for flip. */
   toggleOption(id: OptionId): void;
+  toggleHint(hint: BoxHint): void;
   loadPlayers(): Promise<void>;
   restore(): Promise<void>;
   addPlayer(opts: { name?: string; age?: AgeBand; locale?: Locale; avatar?: Avatar }): Promise<void>;
@@ -121,7 +122,7 @@ export function createAppStore(deps: StoreDeps) {
       openPosition(id, params) {
         // A library entry by id (#/position/<id>, or an old #pos link), in its own look unless the link names one.
         const entry = deps.library[get().player?.locale ?? 'pl']?.find((e) => e.id === id);
-        const named = ['view', 'pieces', 'moves', 'strategy', 'box', 'diamond', 'engine'].some((k) => params.has(k));
+        const named = ['view', 'pieces', 'moves', 'strategy', 'box', 'push', 'gain', 'opp', 'diamond', 'engine'].some((k) => params.has(k));
         const own = entry?.look ?? PLAIN;
         const look = named ? lookFromParams(params) : own;
         const solve = !!entry?.tags.includes('problem') || params.get('solve') === '1';
@@ -161,6 +162,11 @@ export function createAppStore(deps: StoreDeps) {
         const s = get().session;
         if (!s) return;
         set({ session: id === 'flip' ? { ...s, flip: !s.flip } : { ...s, look: toggle(s.look, id) } });
+      },
+
+      toggleHint(hint) {
+        const s = get().session;
+        if (s) set({ session: { ...s, look: toggleHint(s.look, hint) } });
       },
 
       async loadPlayers() { set({ players: await profiles.list() }); },

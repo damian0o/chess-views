@@ -1,9 +1,10 @@
 import { useId } from 'react';
 import type { KingBox } from '@core/analysis';
+import type { BoxPush } from '@core/boxhints';
 import type { Square } from '@core/types';
 
 type XY = (sq: Square) => [number, number];
-const WALL = '#ea580c', HOLE = '#dc2626';
+const WALL = '#ea580c', HOLE = '#dc2626', PUSH = '#7c3aed';
 
 /** Runs a line on half a square when it ends on the board's edge, so a cut reads as reaching the edge. */
 function toEdge([x1, y1]: [number, number], [x2, y2]: [number, number]): [number, number] {
@@ -22,7 +23,11 @@ function step([x1, y1]: [number, number], [x2, y2]: [number, number], by: number
  * line where its own piece blocks one (a hole), red stripes on the squares the holes open, the attacking
  * king's 3×3 outlined, grey hatching where both kings meet, and a red ring on a piece the lone king can take.
  */
-export function BoxWalls({ box, xy, guard: showGuard = true }: { box: KingBox; xy: XY; /** Off when King houses already outline the king. */ guard?: boolean }) {
+export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false, opposition = false }: {
+  box: KingBox; xy: XY;
+  /** Off when King houses already outline the king. */ guard?: boolean;
+  push?: BoxPush | null; /** Draw the push arrow. */ arrow?: boolean; /** Ring the attacking king's square. */ opposition?: boolean;
+}) {
   const id = useId().replace(/:/g, '');
   const sqRect = (sq: Square) => { const [x, y] = xy(sq); return { x: x - 0.5, y: y - 0.5, width: 1, height: 1 }; };
   const guard = showGuard && box.guard && (() => {
@@ -71,6 +76,28 @@ export function BoxWalls({ box, xy, guard: showGuard = true }: { box: KingBox; x
           </g>
         );
       })}
+      {arrow && push?.to && (() => {
+        const [x1, y1] = xy(box.king), [x2, y2] = xy(push.to);
+        const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+        const sx = x1 + ux * 0.35, sy = y1 + uy * 0.35, hx = x2 + ux * 0.25, hy = y2 + uy * 0.25;   // head reaches into the edge square
+        const bx = hx - ux * 0.4, by = hy - uy * 0.4, px = -uy * 0.26, py = ux * 0.26;
+        return (
+          <g data-push={`${box.king}-${push.to}`} opacity={0.85}>
+            <line x1={sx} y1={sy} x2={bx} y2={by} stroke="#ffffff" strokeWidth={0.3} />
+            <line x1={sx} y1={sy} x2={bx} y2={by} stroke={PUSH} strokeWidth={0.18} />
+            <polygon points={`${hx},${hy} ${bx + px},${by + py} ${bx - px},${by - py}`} fill={PUSH} stroke="#ffffff" strokeWidth={0.05} strokeLinejoin="round" />
+          </g>
+        );
+      })()}
+      {opposition && push?.opposition && (() => {
+        const [cx, cy] = xy(push.opposition);
+        return (
+          <g data-opposition={push.opposition}>
+            <circle cx={cx} cy={cy} r={0.36} fill="none" stroke="#ffffff" strokeWidth={0.15} />
+            <circle cx={cx} cy={cy} r={0.36} fill="color-mix(in srgb, var(--board-house) 20%, transparent)" stroke="var(--board-house)" strokeWidth={0.08} strokeDasharray="0.16 0.1" />
+          </g>
+        );
+      })()}
       {box.hanging.map((sq) => {
         const [cx, cy] = xy(sq);
         return (

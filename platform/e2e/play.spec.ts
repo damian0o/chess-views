@@ -41,3 +41,17 @@ test('the queen and rook mate shows the white king\'s wall, the holes it makes a
   await page.locator('[data-square="a1"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath('queen-rook-mate.png') });
 });
+
+test('the box hints: an arrow to the edge, the king\'s square, and how much each move shrinks the box', async ({ page }) => {
+  await addPlayer(page, 'Ola');
+  await page.goto('./#/position/queen-mate');
+  await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();
+  for (const n of ['Kierunek', 'Ile mniej', 'Pole króla']) await page.getByRole('button', { name: n }).click();
+  await expect(page.locator('[data-push]')).toBeAttached();
+  await expect(page.locator('[data-opposition]')).toBeAttached();
+  await expect(page).toHaveURL(/push=1&gain=1&opp=1/);
+  await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
+  await page.getByRole('gridcell', { name: /^d1\b/ }).click();
+  expect(await page.locator('[data-gain]').count()).toBeGreaterThan(0);
+  await page.screenshot({ path: test.info().outputPath('hints.png') });
+});

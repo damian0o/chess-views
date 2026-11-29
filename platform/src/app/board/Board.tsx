@@ -14,7 +14,8 @@ import { Block } from './layers/Blocks';
 import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
 import { Houses } from './layers/Houses';
-import { Picked } from './layers/Picked';
+import { Picked, type DotGain } from './layers/Picked';
+import { boxPush } from '@core/boxhints';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -26,7 +27,7 @@ export interface BoardProps {
   flip?: boolean;
   tapMarks?: { right?: Square; wrong?: Square };
   /** A picked piece and the squares it can go to: a ring and dots drawn above every other drawing. */
-  picked?: { from: Square; to: Square[] };
+  picked?: { from: Square; to: Square[]; gains?: Partial<Record<Square, DotGain>> };
   /** The square the knight view counts jumps from (default: the POC's choice for the side to move). */
   knightSquare?: Square | undefined;
   /** 'letters' draws the paper symbols (K, Q', o, x …) instead of piece images. */
@@ -147,12 +148,13 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightS
       )}
       {look.box && scene.data.box && !diamond && (
         <svg data-layer="box" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
-          <BoxWalls box={scene.data.box} xy={xy} guard={look.strategy !== 'kings'} />
+          <BoxWalls box={scene.data.box} xy={xy} guard={look.strategy !== 'kings'}
+            push={look.push || look.opp ? boxPush(board, scene.data.box) : null} arrow={!!look.push} opposition={!!look.opp} />
         </svg>
       )}
       {picked && !diamond && (
         <svg data-layer="picked" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[25] h-full w-full" aria-hidden="true">
-          <Picked from={picked.from} to={picked.to} xy={xy} />
+          <Picked from={picked.from} to={picked.to} gains={picked.gains} xy={xy} />
         </svg>
       )}
       {overlay && !diamond && (

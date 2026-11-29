@@ -189,3 +189,29 @@ describe('seeing the pick and the houses', () => {
     expect(cell('d2').getAttribute('data-house')).toBe('w');
   });
 });
+
+describe('the box hints under the board', () => {
+  const PUSH = '8/5k2/8/3Q4/8/8/8/4K3 b - - 0 1';
+  test('three switches sit by the box count; Kierunek draws an arrow to the edge, Pole króla a ring for the white king', async () => {
+    await open({ fen: PUSH, box: '1' });
+    const sw = (name: string) => screen.getByRole('button', { name });
+    for (const n of ['Kierunek', 'Ile mniej', 'Pole króla']) expect(sw(n).getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-push]')).toBeNull();
+    fireEvent.click(sw('Kierunek'));
+    expect(document.querySelector('[data-push]')?.getAttribute('data-push')).toBe('f7-f8');
+    expect(sw('Kierunek').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(sw('Pole króla'));
+    expect(document.querySelector('[data-opposition="f5"]')).not.toBeNull();
+  });
+  test('no switches without the box', async () => {
+    await open({ fen: PUSH });
+    expect(screen.queryByRole('button', { name: 'Kierunek' })).toBeNull();
+  });
+  test('Ile mniej: a picked piece\'s dots say how much the box shrinks, and warn about a hanging queen', async () => {
+    await open({ fen: QUEEN, box: '1', gain: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('d1');
+    expect(document.querySelector('[data-gain="d5"]')?.textContent).toBe('!');
+    expect(document.querySelector('[data-gain="d3"]')?.textContent).toMatch(/^−\d+$/);
+  });
+});

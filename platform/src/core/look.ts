@@ -3,7 +3,7 @@
  * Strategia (at most one drawing each, plus the box, which goes with any), Plansza (diamond, flip, square names) and Pomocnik (the engine).
  * The switching rules live here, shared by the lesson run and the free board.
  */
-import { MOVES_DRAWINGS, OPTION_IDS, PIECES_MODES, STRATEGY_DRAWINGS, type BoardLook, type OptionId } from './types';
+import { BOX_HINTS, MOVES_DRAWINGS, OPTION_IDS, PIECES_MODES, STRATEGY_DRAWINGS, type BoardLook, type BoxHint, type OptionId } from './types';
 import type { MessageKey } from './i18n/index';
 
 export type Group = 'pieces' | 'moves' | 'strategy' | 'board' | 'helper';
@@ -42,6 +42,9 @@ function tidy(l: BoardLook): BoardLook {
     ...(l.moves ? { moves: l.moves } : {}),
     ...(l.strategy ? { strategy: l.strategy } : {}),
     ...(l.box ? { box: true } : {}),
+    ...(l.box && l.push ? { push: true } : {}),
+    ...(l.box && l.gain ? { gain: true } : {}),
+    ...(l.box && l.opp ? { opp: true } : {}),
     ...(l.diamond ? { diamond: true } : {}),
     ...(l.engine ? { engine: true } : {}),
   };
@@ -78,6 +81,13 @@ export function turnOff(look: BoardLook, id: OptionId): BoardLook {
   if (id === 'engine') return tidy({ ...look, engine: false });
   return tidy(look);
 }
+
+/** Turn a box hint on or off; turning one on turns the box on (not over the diamond). */
+export function toggleHint(look: BoardLook, hint: BoxHint): BoardLook {
+  if (look[hint]) return tidy({ ...look, [hint]: false });
+  return look.diamond ? tidy(look) : tidy({ ...look, box: true, [hint]: true });
+}
+export { BOX_HINTS };
 
 export const toggle = (look: BoardLook, id: OptionId): BoardLook => (isOn(look, id) ? turnOff(look, id) : turnOn(look, id));
 
