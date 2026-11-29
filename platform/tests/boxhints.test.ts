@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { boardFromFen, kingBox } from '@core/analysis/index';
-import { boxPush, boxGains } from '@core/boxhints';
+import { boxPush, boxGains, kingHelpers } from '@core/boxhints';
 import type { Fen, Square } from '@core/types';
 
 const at = (s: string) => s as Square;
@@ -13,13 +13,11 @@ describe('which way to push the lone king', () => {
     const p = push('8/5k2/8/3Q4/8/8/8/4K3 b - - 0 1');
     expect(p.edge).toBe('n');
     expect(p.to).toBe('f8');
-    expect(p.helpers).toEqual(['e5', 'f5', 'g5']);
   });
   test('on the edge already: no arrow, but the squares for the white king stay', () => {
     const p = push('5k2/8/8/8/8/8/1R6/4K3 b - - 0 1');
     expect(p.edge).toBe('n');
     expect(p.to).toBeNull();
-    expect(p.helpers).toEqual(['e6', 'f6', 'g6']);
   });
   test('a tie between edges goes away from the white king', () => {
     // Black king f6 is two steps from the top and two from the right; the white king on d8 is by the top edge.
@@ -33,11 +31,21 @@ test('a box that touches no edge has no way to push', () => {
   expect(push('8/8/3Q1Q2/8/4k3/8/3Q1Q2/4K3 b - - 0 1')).toBeNull();
 });
 
-test('squares off the board or taken by another piece are left out; the white king\'s own square stays', () => {
-  // Black king h7 pushed east to the h-file: the squares two files back are f6, f7, f8; the queen stands on f6.
-  const p = push('8/7k/5Q2/8/8/8/8/K7 b - - 0 1');
-  expect(p.edge).toBe('e');
-  expect(p.helpers).toEqual(['f8', 'f7']);
+describe('where your king should step next', () => {
+  // The user's board: queen d6, white king f4, black king e8. Not e6, which would stand in the queen's way.
+  test('the king moves that keep the box and come closest to the lone king', () => {
+    expect(kingHelpers('4k3/8/3Q4/8/5K2/8/8/8 w - - 0 1' as Fen).sort()).toEqual(['e5', 'f5', 'g5']);
+  });
+  test('worked out for the side boxing the king even while the other side is to move', () => {
+    expect(kingHelpers('4k3/8/3Q4/8/5K2/8/8/8 b - - 0 1' as Fen).sort()).toEqual(['e5', 'f5', 'g5']);
+  });
+  test('a king move that gives stalemate is never shown', () => {
+    // Queen c7 boxes the king on a8 into b8? no: Kb6 here would be stalemate (a8 king, queen c7).
+    expect(kingHelpers('k7/2Q5/8/1K6/8/8/8/8 w - - 0 1' as Fen)).not.toContain('b6');
+  });
+  test('no lone king: nothing', () => {
+    expect(kingHelpers('4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1' as Fen)).toEqual([]);
+  });
 });
 
 describe('how much each move shrinks the box', () => {

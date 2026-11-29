@@ -11,11 +11,6 @@ export type BoxPush = {
   edge: Edge;
   /** The nearest box square on that edge; null when the king is on it already. */
   to: Square | null;
-  /**
-   * Where the attacking king helps push: the three squares two steps behind the lone king (facing it, and one
-   * to each side), leaving out squares off the board or taken by a piece other than that king.
-   */
-  helpers: Square[];
 };
 export type BoxGain = { to: Square; size: number; delta: number; mate?: true; warn?: 'hanging' | 'stalemate' };
 
@@ -24,7 +19,6 @@ const rc = (sq: Square): RC => [8 - Number(sq[1]), sq.charCodeAt(0) - 97];
 const name = ([r, c]: RC) => `${'abcdefgh'[c]}${8 - r}` as Square;
 const kdist = (a: RC, b: RC) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 const ON_EDGE: Record<Edge, (p: RC) => boolean> = { n: ([r]) => r === 0, s: ([r]) => r === 7, w: ([, c]) => c === 0, e: ([, c]) => c === 7 };
-const STEP: Record<Edge, RC> = { n: [-1, 0], s: [1, 0], w: [0, -1], e: [0, 1] };
 
 /** Null when the box touches no edge of the board. */
 export function boxPush(board: Board, box: KingBox): BoxPush | null {
@@ -54,13 +48,35 @@ export function boxPush(board: Board, box: KingBox): BoxPush | null {
   best.sort((a, b) => a.d - b.d || away(b.p) - away(a.p));
   const pick = best[0];
   if (!pick) return null;
-  const [sr, sc] = STEP[pick.edge];
-  const base: RC = [king[0] - 2 * sr, king[1] - 2 * sc];
-  const helpers = [-1, 0, 1]
-    .map((k): RC => (sr !== 0 ? [base[0], base[1] + k] : [base[0] + k, base[1]]))
-    .filter(([r, c]) => r >= 0 && r < 8 && c >= 0 && c < 8 && (!board[r]![c] || (board[r]![c]!.type === 'k' && board[r]![c]!.color === them)))
-    .map(name);
-  return { edge: pick.edge, to: pick.d === 0 ? null : name(pick.p), helpers };
+  return { edge: pick.edge, to: pick.d === 0 ? null : name(pick.p) };
+}
+
+/** The same position with the side boxing the lone king to move (the hints are about its moves). */
+function boxersTurn(fen: Fen, box: KingBox): Fen {
+  const parts = fen.split(' ');
+  parts[1] = box.color === 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  return parts.join(' ') as Fen;
+}
+
+/**
+ * The attacking king's best next steps: its legal moves that neither grow the box (by standing in its own
+ * piece's way) nor give stalemate; of those, the ones leaving the smallest box, then the closest to the lone king.
+ */
+export function kingHelpers(fen: Fen): Square[] {
+  const box = kingBox(boardFromFen(fen));
+  if (!box || !box.guard) return [];
+  const own = boxersTurn(fen, box);
+  const lone = rc(box.king);
+  const scored = loadGame({ kind: 'fen', fen: own }).legalMoves(own, box.guard.king).flatMap((m) => {
+    const after = playMove(own, `${m.from}${m.to}`);
+    if (!after || after.status === 'stalemate') return [];
+    const size = after.status === 'mate' ? 0 : kingBox(boardFromFen(after.fen))?.cells.length ?? 0;
+    if (size > box.cells.length) return [];
+    return [{ to: m.to as Square, size, d: kdist(rc(m.to as Square), lone) }];
+  });
+  const best = scored.reduce((b, x) => Math.min(b, x.size * 10 + x.d), Infinity);
+  return scored.filter((x) => x.size * 10 + x.d === best).map((x) => x.to);
 }
 
 /** The box after each legal move of the piece on `from` (a piece of the side boxing a lone king). */

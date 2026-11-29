@@ -6,7 +6,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, squareIndex, squareName, symbol, type Cell } from '@core/analysis';
 import type { ResolvedScene } from '@core/scene';
-import type { Square } from '@core/types';
+import type { Fen, Square } from '@core/types';
 import type { MessageKey } from '@core/i18n/index';
 import { useT } from '../i18n';
 import { PIECES } from './pieces';
@@ -15,7 +15,7 @@ import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
 import { Houses } from './layers/Houses';
 import { Picked, type DotGain } from './layers/Picked';
-import { boxPush } from '@core/boxhints';
+import { boxPush, kingHelpers } from '@core/boxhints';
 import { BOX_TINT, ownerOf, TINT } from './layers/Territory';
 import { houseOf } from './layers/Kings';
 
@@ -149,7 +149,8 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, knightS
       {look.box && scene.data.box && !diamond && (
         <svg data-layer="box" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
           <BoxWalls box={scene.data.box} xy={xy} guard={look.strategy !== 'kings'}
-            push={look.push || look.opp ? boxPush(board, scene.data.box) : null} arrow={!!look.push} opposition={!!look.opp}
+            push={look.push ? boxPush(board, scene.data.box) : null} arrow={!!look.push} opposition={!!look.opp}
+            helpers={look.opp ? kingHelpers(scene.fen as Fen) : []}
             kingImage={PIECES[`${scene.data.box.color === 'w' ? 'b' : 'w'}K`]} />
         </svg>
       )}

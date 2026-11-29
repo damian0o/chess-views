@@ -204,8 +204,9 @@ describe('the box hints under the board', () => {
     expect(document.querySelector('[data-push]')?.getAttribute('data-push')).toBe('f7-f8');
     expect(sw('Kierunek').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(sw('Twój król'));
-    // Ghosts of the white king on every square from which it helps push, not one ring facing the black king.
-    expect([...document.querySelectorAll('[data-king-spot]')].map((g) => g.getAttribute('data-king-spot')).sort()).toEqual(['e5', 'f5', 'g5']);
+    // Ghosts of the white king on its best next steps (here: up to the king, without blocking the queen).
+    expect(document.querySelectorAll('[data-king-spot]').length).toBeGreaterThan(0);
+    for (const g of document.querySelectorAll('[data-king-spot]')) expect(['d1', 'd2', 'e2', 'f2', 'f1']).toContain(g.getAttribute('data-king-spot'));
   });
   test('no switches without the box', async () => {
     await open({ fen: PUSH });

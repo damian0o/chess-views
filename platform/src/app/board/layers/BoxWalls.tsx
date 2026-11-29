@@ -23,10 +23,10 @@ function step([x1, y1]: [number, number], [x2, y2]: [number, number], by: number
  * line where its own piece blocks one (a hole), a light red wash with a dashed frame on the squares the holes open (the escape route), the attacking
  * king's 3×3 outlined, grey hatching where both kings meet, and a red ring on a piece the lone king can take.
  */
-export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false, opposition = false, kingImage }: {
+export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false, opposition = false, helpers = [], kingImage }: {
   box: KingBox; xy: XY;
   /** Off when King houses already outline the king. */ guard?: boolean;
-  push?: BoxPush | null; /** Draw the push arrow. */ arrow?: boolean; /** Show where the attacking king can push from. */ opposition?: boolean;
+  push?: BoxPush | null; /** Draw the push arrow. */ arrow?: boolean; /** Show the attacking king's best next steps. */ opposition?: boolean; helpers?: Square[];
   /** The attacking king's picture, for its ghosts. */ kingImage?: string;
 }) {
   const id = useId().replace(/:/g, '');
@@ -91,15 +91,14 @@ export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false
           </g>
         );
       })()}
-      {opposition && push?.helpers.map((sq) => {
-        // A faint ghost of the attacking king on each square it can push from; a ring where it already stands.
+      {opposition && helpers.map((sq) => {
+        // A faint ghost of the attacking king on each of its best next steps.
         const [cx, cy] = xy(sq);
-        const here = box.guard?.king === sq;
         return (
           <g key={`k${sq}`} data-king-spot={sq}>
             <rect x={cx - 0.42} y={cy - 0.42} width={0.84} height={0.84} rx={0.14} fill="none" stroke="#ffffff" strokeWidth={0.12} />
             <rect x={cx - 0.42} y={cy - 0.42} width={0.84} height={0.84} rx={0.14} fill="none" stroke="var(--board-house)" strokeWidth={0.06} strokeDasharray="0.14 0.09" />
-            {!here && kingImage && <image href={kingImage} x={cx - 0.36} y={cy - 0.36} width={0.72} height={0.72} opacity={0.45} />}
+            {kingImage && <image href={kingImage} x={cx - 0.36} y={cy - 0.36} width={0.72} height={0.72} opacity={0.45} />}
           </g>
         );
       })}
