@@ -253,6 +253,7 @@ export const en = {
   lessonDone: { one: 'Done {count} time', other: 'Done {count} times' },
   xpTotal: '{xp} XP',
   roomTabs: 'Room sections',
+  sideTabs: 'Moves or view',
   previewOpen: 'Preview',
   previewPick: 'Preview: tap a dot to see the board after that move.',
   previewMove: 'Preview: {move}',

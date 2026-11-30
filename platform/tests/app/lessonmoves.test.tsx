@@ -52,6 +52,7 @@ describe('the move list on a lesson step from a game', () => {
   const list = () => screen.getByRole('navigation', { name: 'Ruchy' });
   test('Lasker step 7: every move of the game is listed in order, and tapping one goes there', async () => {
     const store = await open('/lesson/lasker-thomas/s07-board');
+    fireEvent.click(screen.getByRole('tab', { name: 'Ruchy' }));   // a lesson opens on Widok
     const moves = list().querySelectorAll('button');
     expect(moves.length).toBe(35);
     expect(list().querySelector('[aria-current]')).toBe(moves[21]);
@@ -61,6 +62,7 @@ describe('the move list on a lesson step from a game', () => {
   });
   test('while a find-the-move task is open, the moves after it are hidden and none can be tapped', async () => {
     const store = await open('/lesson/lasker-thomas/s03-board');
+    fireEvent.click(screen.getByRole('tab', { name: 'Ruchy' }));
     const ply = store.getState().run!.ply;
     const moves = [...list().querySelectorAll('button')] as HTMLButtonElement[];
     expect(moves.every((b) => b.disabled)).toBe(true);

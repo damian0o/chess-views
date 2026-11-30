@@ -254,6 +254,7 @@ export const pl: Record<keyof typeof en, Message> = {
   lessonDone: { one: 'Zrobiona {count} raz', few: 'Zrobiona {count} razy', many: 'Zrobiona {count} razy', other: 'Zrobiona {count} razy' },
   xpTotal: '{xp} eksp',
   roomTabs: 'Części pokoju',
+  sideTabs: 'Ruchy albo widok',
   previewOpen: 'Podgląd',
   previewPick: 'Podgląd: stuknij kropkę, a zobaczysz planszę po tym ruchu.',
   previewMove: 'Podgląd: {move}',

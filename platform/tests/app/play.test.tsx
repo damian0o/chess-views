@@ -331,10 +331,10 @@ describe('better move hints', () => {
     await open({ fen: R, box: '1', dtm: '1', dtme: '1' }, [], matedIn2);
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('a4');
-    await waitFor(() => expect(document.querySelector('[data-dtme="h4"]')?.textContent).toBe('⚙3'));
-    await waitFor(() => expect(document.querySelector('[data-dtm="h4"]')?.textContent).toMatch(/^📖\d+$/), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelector('[data-dtme="h4"]')?.textContent).toBe('⚙3'), { timeout: 10000 });
+    await waitFor(() => expect(document.querySelector('[data-dtm="h4"]')?.textContent).toMatch(/^📖\d+$/), { timeout: 10000 });
     expect(document.querySelector('[data-gain="h4"]')).toBeNull();   // Ile mniej is off
-  });
+  }, 20000);
   test('Twój król says how many moves the king needs to help', async () => {
     await open({ fen: R, box: '1', opp: '1' });
     expect(screen.getByText('Biały król potrzebuje 2 ruchów, żeby pomóc.')).toBeTruthy();

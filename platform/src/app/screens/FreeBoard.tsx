@@ -7,6 +7,7 @@ import { useApp, useAppStore } from '../appStore';
 import { useT, useText } from '../i18n';
 import { Board } from '../board/Board';
 import { MoveStrip } from '../board/MoveStrip';
+import { SideTabs } from '../board/SideTabs';
 import { BoardMenu } from '../board/BoardMenu';
 import { LookPicker } from '../lesson/LookPicker';
 import { LegendPopup } from '../lesson/LegendPopup';
@@ -459,11 +460,15 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
             const side = t(scene.fen.split(' ')[1] === 'b' ? 'toMoveBlack' : 'toMoveWhite');
             return st === 'mate' ? t('statusMate') : st === 'stalemate' ? t('statusStalemate') : st === 'check' ? `${t('statusCheck')} · ${side}` : side;
           })()}</p>}
-          {!playing && <MoveStrip plain={!pictures} moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />}
-          <div className="flex flex-wrap items-center gap-2">
-            <LookPicker options={options} frozen={false} aside={<LegendPopup on={[session.look.pieces, ...optionsOf(session.look)]} />}
-              onToggle={(id) => (id === 'names' ? void s.updatePlayer({ squareNames: !names }) : s.toggleOption(id))} />
-          </div>
+          {/* The game's moves or the view, one at a time. */}
+          <SideTabs
+            moves={!playing && session.game.length > 0
+              ? <MoveStrip plain={!pictures} moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />
+              : null}
+            view={<div className="flex flex-wrap items-center gap-2">
+              <LookPicker options={options} frozen={false} aside={<LegendPopup on={[session.look.pieces, ...optionsOf(session.look)]} />}
+                onToggle={(id) => (id === 'names' ? void s.updatePlayer({ squareNames: !names }) : s.toggleOption(id))} />
+            </div>} />
         </div>
       </main>
     </>

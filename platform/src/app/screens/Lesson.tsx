@@ -10,6 +10,7 @@ import { showsSquareNames } from '@core/storage/index';
 import { useApp, useAppStore } from '../appStore';
 import { useT } from '../i18n';
 import { Board } from '../board/Board';
+import { SideTabs } from '../board/SideTabs';
 import { MoveStrip } from '../board/MoveStrip';
 import { TopBar } from '../ui/TopBar';
 import { Button } from '../ui/Button';
@@ -145,10 +146,13 @@ function RunScreen({ run, onStep, onDone }: { run: LessonRun; onStep: (r: Lesson
               <span className="font-bold text-ink-soft">{t('moveOfTotal', { n: run.ply, total: gameLength })}</span>
             </div>
           )}
-          {moveList}
-          {tools}
         </div>
-        <StepCard run={run} solve={solveView} onAnswer={onAnswer} onReveal={onReveal} onBack={onBack} onNext={onNext} />
+        {/* On a wide screen everything but the board goes on the right: the step, then the view or the moves (one at a time).
+            A lesson opens on the view, which its steps ask to change; ◀ ▶ under the board step through the game. */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <StepCard run={run} solve={solveView} onAnswer={onAnswer} onReveal={onReveal} onBack={onBack} onNext={onNext} />
+          <SideTabs moves={moveList || null} view={tools} first="view" />
+        </div>
       </main>
       {live}
     </>
