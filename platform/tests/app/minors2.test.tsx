@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The release-2 deferred minors; each failed before its fix. */
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AppRoutes } from '../../src/app/App';
 import { parseRoute } from '../../src/app/routes';
 import { forwardOldLink } from '../../src/app/forward';
@@ -99,7 +99,8 @@ describe('move strip and slider', () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/board?${q({ pgn: '[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]\n[SetUp "1"]\n\n1... e5 2. Nf3', ply: '0' })}` });
     const nav = await screen.findByRole('navigation', { name: 'Ruchy' });
-    expect(nav.textContent?.replace(/\s+/g, '')).toBe('1...e52.Sf3');
+    expect(nav.textContent?.replace(/\s+/g, '')).toBe('1...e7→e52.g1→f3');
+    expect(within(nav).getByRole('img', { name: 'biały skoczek z g1 na f3' })).toBeTruthy();
   });
   test('the slider says which move it is on', async () => {
     const store = await withPlayer();

@@ -19,6 +19,12 @@ describe('free board', () => {
     await waitFor(() => expect(document.querySelector('[data-option="roads"]')?.getAttribute('aria-pressed')).toBe('true'));
     expect(document.querySelector('[data-ring="f7"]')).not.toBeNull();
   });
+  test('from 12 up the moves keep their letters', async () => {
+    const store = makeStore(); await store.getState().addPlayer({ name: 'Ola', age: 'teens' });
+    mount(<AppRoutes />, { store, path: `/board?${q({ pgn: OPERA, ply: '33' })}` });
+    expect(await screen.findByRole('button', { name: /Wd8#/, current: true })).toBeTruthy();
+    expect(document.querySelector('[data-move-chip]')).toBeNull();
+  });
   test('step controls and arrow keys move the ply; the strip highlights the move', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/board?${q({ pgn: OPERA, ply: '0' })}` });
@@ -28,7 +34,8 @@ describe('free board', () => {
     expect(store.getState().session?.ply).toBe(2);
     fireEvent.click(screen.getByRole('button', { name: 'Koniec' }));
     expect(store.getState().session?.ply).toBe(33);
-    expect(screen.getByRole('button', { name: /Wd8#/, current: true })).toBeTruthy();
+    // 8–12 see the move as a picture, read out in full.
+    expect(screen.getByRole('button', { name: 'biała wieża z d1 na d8 – mat', current: true })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     expect(store.getState().session?.ply).toBe(32);
   });

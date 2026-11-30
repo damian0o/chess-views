@@ -381,7 +381,7 @@ describe('the preview: the board after a move, nothing played', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Podgląd' }));
     expect(screen.getByText('Podgląd: stuknij kropkę, a zobaczysz planszę po tym ruchu.')).toBeTruthy();
     tap('d4');
-    expect(screen.getByText('Podgląd: Hd4+')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'biały hetman z d1 na d4 – szach' })).toBeTruthy();
     expect(cell('d4').getAttribute('aria-label')).toBe('d4, biały hetman');
     expect(count()).toMatch(new RegExp(`^${start.replace(' pól', '')} → \\d+ (pole|pola|pól)$`));
     expect(moves()).toBe('');

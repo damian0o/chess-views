@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { sessionHref, sessionScene } from '@core/session';
 import type { Square } from '@core/types';
@@ -38,6 +38,8 @@ import type { Try } from '@core/stats';
 import { taskHref } from '../rooms/PositionList';
 import type { DotGain } from '../board/layers/Picked';
 import { usePlay } from '../board/usePlay';
+import { MoveChip, useMovePictures } from '../board/MoveChip';
+import { moveInfo } from '@core/moveinfo';
 import { PlayPanel } from '../board/PlayPanel';
 
 const ALL_OPTIONS = [...OPTION_IDS];
@@ -71,6 +73,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const [guess, setGuess] = useState<Guess | null>(null);
   const [revealed, setRevealed] = useState(false);
   const play = usePlay();
+  const pictures = useMovePictures() && session?.look.pieces === 'pieces';
   const playing = !!play.game;
   const [playHint, setPlayHint] = useState<MessageKey | null>(null);
   // The preview: a long press on a piece offers it; then a dot shows the board after that move, nothing played.
@@ -237,6 +240,18 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   // The engine's plan, only on the boxing side's turn and never while the computer thinks.
   const plan = planLine && !after ? planOf(planLine.fen, planLine.pv) : null;
   // The plan in words: 1. Wh6 Kd7 2. Wf6 …, numbered from the position's own move number.
+  // For 8–12 the plan's moves are pictures, each read in the position before it.
+  const planPictures = (sans: string[]): ReactNode => {
+    if (!planLine) return null;
+    const no = Number(scene.fen.split(' ')[5] ?? 1) || 1;
+    let f = planLine.fen;
+    return sans.map((san, i) => {
+      const info = moveInfo(f, san);
+      const next = planLine.pv[i] ? playMove(f, planLine.pv[i]!) : null;
+      if (next) f = next.fen;
+      return <Fragment key={i}>{i % 2 === 0 ? `${i > 0 ? ' ' : ''}${no + i / 2}. ` : ' '}{info ? <MoveChip info={info} /> : formatSan(san, player?.locale ?? 'pl')}</Fragment>;
+    });
+  };
   const planWords = (sans: string[]) => {
     const no = Number(scene.fen.split(' ')[5] ?? 1) || 1;
     return sans.map((san, i) => `${i % 2 === 0 ? `${no + i / 2}. ` : ''}${formatSan(san, player?.locale ?? 'pl')}`).join(' ');
@@ -256,7 +271,9 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           ? ended?.kind === 'mate' ? t('boxMated') : (boxBefore ? t('boxChange', { from: boxBefore.cells.length, count: scene.data.box.cells.length }) : t('boxCount', { count: scene.data.box.cells.length }))
           : t('boxNone')}</p>
         {planText && <p data-plan-text className="w-full font-bold">{planText}</p>}
-        {plan && plan.sans.length > 0 && <p data-plan-line className="w-full font-bold text-ink-soft">{t('planLine', { line: planWords(plan.sans) })}</p>}
+        {plan && plan.sans.length > 0 && <p data-plan-line className="w-full font-bold text-ink-soft">{pictures && planLine
+          ? <>{t('planLine', { line: '' }).trim()} {planPictures(plan.sans)}</>
+          : t('planLine', { line: planWords(plan.sans) })}</p>}
         {session.look.opp && kingSteps !== null && !ended && (
           <p data-king-steps className="w-full font-bold">{kingSteps === 0 ? t('kingHelping') : t('kingSteps', { count: kingSteps })}</p>
         )}
@@ -376,7 +393,11 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           </div>
           {preview && (
             <div data-preview role="status" className="flex flex-wrap items-center gap-2 rounded-card bg-card p-3 shadow-card">
-              <p className="w-full font-black"><span aria-hidden="true">👁 </span>{after && previewMove ? t('previewMove', { move: formatSan(previewMove.san, player?.locale ?? 'pl') }) : t('previewPick')}</p>
+              <p className="w-full font-black"><span aria-hidden="true">👁 </span>{after && previewMove
+                ? (pictures && moveInfo(baseFen, previewMove.san)
+                  ? <>{t('previewMove', { move: '' }).trim()} <MoveChip info={moveInfo(baseFen, previewMove.san)!} /></>
+                  : t('previewMove', { move: formatSan(previewMove.san, player?.locale ?? 'pl') }))
+                : t('previewPick')}</p>
               {after && playing && <Button onPress={playPreview}>{t('previewPlay')}</Button>}
               <Button tone="quiet" onPress={() => setPreview(null)}>{t('previewClose')}</Button>
             </div>
@@ -419,7 +440,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
             const side = t(scene.fen.split(' ')[1] === 'b' ? 'toMoveBlack' : 'toMoveWhite');
             return st === 'mate' ? t('statusMate') : st === 'stalemate' ? t('statusStalemate') : st === 'check' ? `${t('statusCheck')} · ${side}` : side;
           })()}</p>}
-          {!playing && <MoveStrip moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />}
+          {!playing && <MoveStrip plain={!pictures} moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />}
           <div className="flex flex-wrap items-center gap-2">
             <LookPicker options={options} frozen={false} aside={<LegendPopup on={[session.look.pieces, ...optionsOf(session.look)]} />}
               onToggle={(id) => (id === 'names' ? void s.updatePlayer({ squareNames: !names }) : s.toggleOption(id))} />

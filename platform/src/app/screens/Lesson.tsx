@@ -110,7 +110,7 @@ function RunScreen({ run, onStep, onDone }: { run: LessonRun; onStep: (r: Lesson
   );
   // The whole game in order; while a question or task is open the later moves stay hidden.
   const moveList = game && gameLength > 0 && (
-    <MoveStrip moves={game.moves} ply={run.ply} startFen={game.startFen} locked={movesLocked}
+    <MoveStrip plain={run.look.pieces !== 'pieces'} moves={game.moves} ply={run.ply} startFen={game.startFen} locked={movesLocked}
       hideFromPly={movesLocked ? run.ply : undefined} onPly={(ply) => report({ kind: 'ply', ply })} />
   );
   const solveView = { state: solve.state, tries: solve.tries, hint, solving, gameSan: solveAt?.gameSan ?? null };

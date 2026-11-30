@@ -16,7 +16,7 @@ test('holding a piece offers Podgląd; a dot shows the box after that move; Zagr
   await page.mouse.up();
   await page.getByRole('button', { name: 'Podgląd' }).click();
   await page.getByRole('gridcell', { name: /^d4\b/ }).click();
-  await expect(page.getByText('Podgląd: Hd4+')).toBeVisible();
+  await expect(page.locator('[data-preview]').getByRole('img', { name: 'biały hetman z d1 na d4 – szach' })).toBeVisible();
   await expect(count).toHaveText(new RegExp(`^${start.replace(/ pól$/, '')} → \\d+`));
   await expect(page.getByText(/^1\. Hd4/)).toHaveCount(0);
   await page.locator('[data-board]').screenshot({ path: info.outputPath('preview.png') });
