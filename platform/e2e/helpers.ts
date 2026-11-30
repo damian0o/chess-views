@@ -90,6 +90,9 @@ export async function pressFinish(page: Page, to: RegExp) {
 
 /** Unfold the look picker (it starts folded on a phone); a no-op when it is already open. */
 export async function openPicker(page: Page) {
+  // Beside a game's moves the view is a tab of its own.
+  const tab = page.getByRole('tab', { name: 'Widok' });
+  if (await tab.count() && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
   const summary = page.locator('[data-look-summary]');
   if ((await summary.getAttribute('aria-expanded')) === 'false') await summary.click();
   await expect(summary).toHaveAttribute('aria-expanded', 'true');

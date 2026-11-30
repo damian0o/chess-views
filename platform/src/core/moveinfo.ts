@@ -34,8 +34,19 @@ export function infoFromSan(san: string, color: Color = 'w'): (MoveInfo & { take
   };
 }
 
-/** A legal move (SAN, English letters) in `fen` with everything known; tries the other side too, so a sentence can name either. */
+const known = new Map<string, MoveInfo | null>();
+
+/** A legal move (SAN, English letters) in `fen` with everything known; tries the other side too, so a sentence can name either. Remembered. */
 export function moveInfo(fen: Fen, san: string): MoveInfo | null {
+  const key = `${fen}|${san}`;
+  if (known.has(key)) return known.get(key)!;
+  const found = readMove(fen, san);
+  if (known.size > 5000) known.clear();
+  known.set(key, found);
+  return found;
+}
+
+function readMove(fen: Fen, san: string): MoveInfo | null {
   for (const side of [0, 1]) {
     const parts = fen.split(' ');
     if (side === 1) { parts[1] = parts[1] === 'w' ? 'b' : 'w'; parts[3] = '-'; }

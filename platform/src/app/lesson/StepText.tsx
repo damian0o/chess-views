@@ -1,14 +1,14 @@
 import type { LessonRun } from '@core/lessons/run';
 import { useT, useText } from '../i18n';
-import { sceneOfRun } from '@core/scene';
 import { ChessText } from '../board/MoveChip';
+import { textPositions } from './textPositions';
 
 /** What the step asks: its text for the player's age, a find-the-move task, the play-through hint, and (when asked) the question's prompt. */
 export function StepText({ run, withPrompt = false }: { run: LessonRun; withPrompt?: boolean }) {
   const t = useT(); const tx = useText();
   const step = run.step;
   const prompt = step.question?.prompt;
-  const fen = sceneOfRun(run).fen;
+  const fen = () => textPositions(run);   // only when the text names a move
   // Pictures of pieces would give away a board that hides them (blocks, letters, hidden).
   const plain = run.look.pieces !== 'pieces';
   return (

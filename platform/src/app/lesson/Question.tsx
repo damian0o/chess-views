@@ -2,8 +2,8 @@ import type { LessonRun } from '@core/lessons/run';
 import { useT, useText } from '../i18n';
 import { Button } from '../ui/Button';
 import { Celebrate } from './Celebrate';
-import { sceneOfRun } from '@core/scene';
 import { ChessText } from '../board/MoveChip';
+import { textPositions } from './textPositions';
 
 /** The step's question: answer buttons, the tap hint or Yes/No; then "try again" or the right line. `showPrompt` false leaves the prompt to the caller. */
 export function Question({ run, onAnswer, showPrompt = true }: { run: LessonRun; onAnswer: (value: number) => void; showPrompt?: boolean }) {
@@ -11,7 +11,7 @@ export function Question({ run, onAnswer, showPrompt = true }: { run: LessonRun;
   const q = run.step.question;
   if (!q) return null;
   const open = !run.answered;
-  const fen = sceneOfRun(run).fen;
+  const fen = () => textPositions(run);   // only when the text names a move
   const plain = run.look.pieces !== 'pieces';   // pictures would give away hidden pieces
   const prompt = q.prompt;
   const right = q.right ? tx(q.right) : t('right');

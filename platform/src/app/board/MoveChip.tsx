@@ -45,8 +45,10 @@ export function MoveChip({ info, takes }: { info: MoveInfo; takes?: boolean }) {
  * A move from its SAN: in `fen` when given (the square it came from and what it takes), else from the SAN alone.
  * Check and mate show only as written, so a question's answers never give them away.
  */
-export function SanChip({ san, fen, color }: { san: string; fen?: string | undefined; color?: Color }) {
-  const found = fen ? moveInfo(fen as Fen, san) : null;
+export function SanChip({ san, fen, color }: { san: string; fen?: string | readonly string[] | undefined; color?: Color }) {
+  const fens = fen === undefined ? [] : typeof fen === 'string' ? [fen] : fen;
+  let found: ReturnType<typeof moveInfo> = null;
+  for (const f of fens) { found = moveInfo(f as Fen, san); if (found) break; }
   const info = found ? { ...found, check: san.endsWith('+'), mate: san.endsWith('#') } : null;
   if (info) return <MoveChip info={info} />;
   const bare = infoFromSan(san, color);
@@ -54,11 +56,12 @@ export function SanChip({ san, fen, color }: { san: string; fen?: string | undef
 }
 
 /** A sentence with its moves as pictures (for 8–12); as it is for older players, and when the board hides its pieces (`plain`). */
-export function ChessText({ text, fen, plain = false }: { text: string; fen?: string | undefined; plain?: boolean }): ReactNode {
+export function ChessText({ text, fen, plain = false }: { text: string; /** The position, or several (a lesson's game), or a function giving them (asked only when the text has a move): a move is read in the first where it is legal. */ fen?: string | readonly string[] | (() => readonly string[]) | undefined; plain?: boolean }): ReactNode {
   const on = useMovePictures() && !plain;
   const locale = usePlayer()?.locale ?? 'pl';
   if (!on) return text;
   const parts = splitMoves(text, locale);
   if (parts.every((p) => typeof p === 'string')) return text;
-  return <>{parts.map((p, i) => <Fragment key={i}>{typeof p === 'string' ? p : <SanChip san={p.san} fen={fen} />}</Fragment>)}</>;
+  const at = typeof fen === 'function' ? fen() : fen;
+  return <>{parts.map((p, i) => <Fragment key={i}>{typeof p === 'string' ? p : <SanChip san={p.san} fen={at} />}</Fragment>)}</>;
 }
