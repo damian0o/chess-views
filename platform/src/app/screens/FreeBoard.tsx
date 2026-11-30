@@ -66,13 +66,16 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const [knight, setKnight] = useState<Square | undefined>(() => { const sq = new URLSearchParams(search).get('sq'); return sq && /^[a-h][1-8]$/.test(sq) ? sq as Square : undefined; });
   const fen = session?.game.fen(session.ply);
   const engineOn = !!session?.look.engine;
-  const { state: analysis, retry } = useAnalysis((fen ?? '') as never, !!session && engineOn, { depth: 10, multipv: 5 });
   const [guessing, setGuessing] = useState(false);
   const [pick, setPick] = useState<GuessState>({});
   const [hint, setHint] = useState<MessageKey | null>(null);
   const [guess, setGuess] = useState<Guess | null>(null);
   const [revealed, setRevealed] = useState(false);
   const play = usePlay();
+  // Silnik: the board's position, or in a game the child's position on the child's turn (never while the computer thinks).
+  const engineFen = play.game ? fenOf(play.game) : fen;
+  const engineNow = engineOn && (!play.game || (toMove(play.game) === play.game.me && !play.thinking && !playEnd(play.game)));
+  const { state: analysis, retry } = useAnalysis((engineFen ?? '') as never, !!session && engineNow, { depth: 10, multipv: 5 });
   const pictures = useMovePictures() && session?.look.pieces === 'pieces';
   const playing = !!play.game;
   const [playHint, setPlayHint] = useState<MessageKey | null>(null);
@@ -362,7 +365,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
             onSquare={bubble || preview ? onPreviewTap : playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pickFrom ? { right: pickFrom } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
             onLongPress={canPreview ? onLongPress : undefined} ghost={after ? preview?.to : undefined}
-            overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
+            overlay={(!playing || engineNow) && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
             {bubble && (
               <div className="absolute z-40" style={bubbleAt(bubble)}>
                 <button type="button" data-preview-open autoFocus onClick={() => { setPreview({ from: bubble }); setBubble(null); }}
@@ -415,7 +418,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
                   </div>}
             </div>
           )}
-          {!playing && (!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={(scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b'} onRetry={retry} />}
+          {(!playing || engineOn) && (!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={(scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b'} onRetry={retry} />}
           {engineOn && !playing && (
             <div className="flex flex-col gap-2 rounded-card bg-card p-3 shadow-card">
               <Toggle isSelected={guessing} onChange={(on) => { setGuessing(on); resetGuess(); }}>{t('guessMode')}</Toggle>

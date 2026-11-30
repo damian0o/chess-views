@@ -442,3 +442,16 @@ describe('mate tasks: a try is saved with its eksp', () => {
     expect(m.store.getState().player!.stats.xp).toBe(0);
   });
 });
+
+describe('Silnik during a game', () => {
+  test('on the child\'s turn the engine shows its bar and arrows; while the computer thinks, nothing', async () => {
+    await open({ fen: QUEEN, engine: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    await waitFor(() => expect(document.querySelector('[data-arrow]')).not.toBeNull());
+    expect(screen.getByTestId('eval-white')).toBeTruthy();
+    tap('d1', 'd4');
+    expect(document.querySelector('[data-arrow]')).toBeNull();
+    await screen.findByText('Twój ruch: dotknij bierki, potem pola.', {}, { timeout: 2000 });
+    await waitFor(() => expect(document.querySelector('[data-arrow]')).not.toBeNull());
+  });
+});
