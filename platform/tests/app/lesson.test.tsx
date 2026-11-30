@@ -134,4 +134,11 @@ describe('lesson screen', () => {
     await screen.findByText(/f7/, { selector: '[data-right-line]' });
     expect(document.querySelector('[data-celebrate]')).toBeNull();
   });
+  test('Domki: each house square says how many pieces guard it; f7 has only the king', async () => {
+    const store = await withPlayer();
+    mount(<AppRoutes />, { store, path: '/lesson/scholars-mate/s02-houses' });
+    await waitFor(() => expect(document.querySelector('[data-guards="f7"]')?.getAttribute('data-count')).toBe('1'));
+    expect(document.querySelector('[data-guards="e8"]')).toBeNull();   // the king's own square has no number
+    expect(Number(document.querySelector('[data-guards="d8"]')?.getAttribute('data-count'))).toBeGreaterThan(1);
+  });
 });
