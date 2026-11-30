@@ -41,7 +41,7 @@ export function LookPicker({ options, frozen, onToggle, aside, startOpen, open: 
             return (
               <div key={g} role="group" aria-label={t(GROUP_LABEL[g])} className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true" className="w-[4.5rem] shrink-0 text-sm font-bold text-ink-soft">{t(GROUP_LABEL[g])}</span>
-                <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+                <div className="flex min-w-0 flex-wrap gap-1.5 pb-0.5">
                   {here.map((o) => (
                     <ToggleButton key={o.id} data-option={o.id} isSelected={o.on} isDisabled={frozen || o.locked || o.blocked}
                       onChange={() => onToggle(o.id)}
