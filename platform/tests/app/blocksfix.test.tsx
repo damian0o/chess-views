@@ -2,13 +2,14 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { AppRoutes } from '../../src/app/App';
-import { makeStore, mount } from './helpers/harness';
+import { makeStore, mount, showView } from './helpers/harness';
 
 afterEach(cleanup);
 const open = async (path: string) => {
   const store = makeStore(); await store.getState().addPlayer({ name: 'Ola' });
   const m = mount(<AppRoutes />, { store, path });
   await screen.findByRole('button', { name: /^Dalej/ });
+  await showView();
   return m;
 };
 const pieces = () => screen.queryAllByRole('img', { name: /biał|czarn/ });

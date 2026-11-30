@@ -139,19 +139,22 @@ function RunScreen({ run, onStep, onDone }: { run: LessonRun; onStep: (r: Lesson
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex flex-col gap-3">
           {board}
-          {gameLength > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button tone="quiet" aria-label={t('prevMove')} isDisabled={movesLocked || run.ply <= 0} onPress={() => report({ kind: 'ply', ply: run.ply - 1 })}>◀</Button>
-              <Button tone="quiet" aria-label={t('nextMove')} isDisabled={movesLocked || run.ply >= gameLength} onPress={() => report({ kind: 'ply', ply: run.ply + 1 })}>▶</Button>
-              <span className="font-bold text-ink-soft">{t('moveOfTotal', { n: run.ply, total: gameLength })}</span>
-            </div>
-          )}
         </div>
-        {/* On a wide screen everything but the board goes on the right: the step, then the view or the moves (one at a time).
-            A lesson opens on the view, which its steps ask to change; ◀ ▶ under the board step through the game. */}
+        {/* On a wide screen everything but the board goes on the right: the step, then the moves or the view (one at a time).
+            The moves come first (user, 2026-11-30); the tab chosen stays while stepping through the lesson. */}
         <div className="flex min-w-0 flex-col gap-4">
           <StepCard run={run} solve={solveView} onAnswer={onAnswer} onReveal={onReveal} onBack={onBack} onNext={onNext} />
-          <SideTabs moves={moveList || null} view={tools} first="view" />
+          <SideTabs view={tools} moves={moveList ? (
+            // The game's steps and its moves together, beside the board.
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button tone="quiet" aria-label={t('prevMove')} isDisabled={movesLocked || run.ply <= 0} onPress={() => report({ kind: 'ply', ply: run.ply - 1 })}>◀</Button>
+                <Button tone="quiet" aria-label={t('nextMove')} isDisabled={movesLocked || run.ply >= gameLength} onPress={() => report({ kind: 'ply', ply: run.ply + 1 })}>▶</Button>
+                <span className="font-bold text-ink-soft">{t('moveOfTotal', { n: run.ply, total: gameLength })}</span>
+              </div>
+              {moveList}
+            </div>
+          ) : null} />
         </div>
       </main>
       {live}

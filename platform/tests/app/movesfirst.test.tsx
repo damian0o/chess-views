@@ -9,15 +9,15 @@ const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Nod
 
 // The moves and the view share the right column as tabs, one at a time, so neither pushes the other out of sight.
 describe('Ruchy and Widok as tabs', () => {
-  test('a lesson from a game opens on Widok; Ruchy shows the moves instead', async () => {
+  test('a lesson from a game opens on Ruchy; Widok shows the picker instead', async () => {
     const store = makeStore(); await store.getState().addPlayer({ name: 'Ola' });
     mount(<AppRoutes />, { store, path: '/lesson/scholars-mate/s03-roads' });
-    expect(await screen.findByRole('tab', { name: 'Widok', selected: true })).toBeTruthy();
-    expect(document.querySelector('[data-look-picker]')).not.toBeNull();
-    expect(screen.queryByRole('navigation', { name: 'Ruchy' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Ruchy' }));
+    expect(await screen.findByRole('tab', { name: 'Ruchy', selected: true })).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Ruchy' })).toBeTruthy();
     expect(document.querySelector('[data-look-picker]')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Widok' }));
+    expect(document.querySelector('[data-look-picker]')).not.toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Ruchy' })).toBeNull();
   });
   test('the free board opens on Ruchy after the status; a board with no moves has just the view, no tabs', async () => {
     const store = makeStore(); await store.getState().addPlayer({ name: 'Ola' });

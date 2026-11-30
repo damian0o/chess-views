@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AppRoutes } from '../../src/app/App';
-import { LESSONS, makeStore, mount } from './helpers/harness';
+import { LESSONS, makeStore, mount, showView } from './helpers/harness';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const withPlayer = async () => { const store = makeStore(); await store.getState().addPlayer({ name: 'Ola' }); return store; };
@@ -15,6 +15,7 @@ describe('lesson screen', () => {
   test("a step opens with its own look pressed and the picker lists only the lesson's options", async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/lesson/eyes-on-f7/s03-roads' });
+    await showView();
     await screen.findByRole('group', { name: 'Ruchy' });
     const opts = [...document.querySelectorAll('[data-option]')];
     expect(opts.map((o) => o.getAttribute('data-option'))).toEqual(['pieces', 'blocks', 'letters', 'hidden', 'roads', 'territory', 'flip', 'names']);
@@ -24,6 +25,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => s.question?.kind === 'choice');
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     const q = scholar.steps.find((s) => s.id === id)!.question!;
     if (q.kind !== 'choice') throw new Error('choice expected');
     const wrong = q.choices.find((_, i) => i !== q.answer)!, right = q.choices[q.answer]!;
@@ -37,6 +39,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => s.question?.kind === 'tap');
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     expect(await screen.findByText('Dotknij pola na szachownicy')).toBeTruthy();
     fireEvent.click(screen.getByRole('gridcell', { name: /^e5\b/ }));
     expect(await screen.findByText('Spróbuj jeszcze raz')).toBeTruthy();
@@ -48,6 +51,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => s.question?.kind === 'recall' && s.question.answer === 'yes');
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     await screen.findByRole('group', { name: 'Bierki' });
     expect(pieces()).toHaveLength(0);
     expect(document.querySelectorAll('[data-block]').length).toBeGreaterThan(0);
@@ -60,6 +64,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => s.question?.kind === 'recall');
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     fireEvent.click(await screen.findByRole('button', { name: 'Co widzę?' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/Same bloki/)).toBeTruthy();
@@ -70,6 +75,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => !!s.solve);        // s09: find Qxf7#
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     await screen.findByText('Dotknij bierki, potem pola, na które idzie');
     expect(next().disabled).toBe(true);
     fireEvent.click(screen.getByRole('gridcell', { name: /^h5\b/ }));
@@ -82,6 +88,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => s.question?.kind === 'tap');
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     await screen.findByText('Dotknij pola na szachownicy');
     expect(store.getState().run?.step.id).toBe(id);
     expect(store.getState().run?.answered).toBe(false);
@@ -122,6 +129,7 @@ describe('lesson screen', () => {
     const id = stepWith((s) => s.question?.kind === 'tap');
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: `/lesson/scholars-mate/${id}` });
+    await showView();
     fireEvent.click(await screen.findByRole('gridcell', { name: /^f7\b/ }));
     await screen.findByText(/f7/, { selector: '[data-right-line]' });
     expect(document.querySelector('[data-celebrate]')).toBeNull();

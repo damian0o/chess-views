@@ -5,7 +5,7 @@ import { AppRoutes } from '../../src/app/App';
 import { LookPicker } from '../../src/app/lesson/LookPicker';
 import { LegendPopup } from '../../src/app/lesson/LegendPopup';
 import { optionStates, PLAIN } from '@core/look';
-import { makeStore, mount } from './helpers/harness';
+import { makeStore, mount, showView } from './helpers/harness';
 import { showsSquareNames } from '@core/storage/local';
 
 afterEach(cleanup);
@@ -14,6 +14,7 @@ const open = async (path: string, unlocked: string[] = []) => {
   if (unlocked.length) await store.getState().updatePlayer({ unlocked: unlocked as never });
   mount(<AppRoutes />, { store, path });
   await screen.findByRole('button', { name: /^Dalej/ });
+  await showView();
   return store;
 };
 const row = (name: string) => screen.queryByRole('group', { name });

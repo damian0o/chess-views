@@ -442,17 +442,6 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
               {guessing && fen && <GuessPanel fen={fen as Fen} analysis={analysis} hint={hint} guess={guess} revealed={revealed} onReveal={() => setRevealed(true)} onAgain={resetGuess} />}
             </div>
           )}
-          {!playing && <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button tone="quiet" aria-label={t('firstMove')} onPress={() => s.setPly(0)}>⏮</Button>
-            <Button tone="quiet" aria-label={t('prevMove')} onPress={() => s.stepPly(-1)}>◀</Button>
-            <Button tone="quiet" aria-label={t('nextMove')} onPress={() => s.stepPly(1)}>▶</Button>
-            <Button tone="quiet" aria-label={t('lastMove')} onPress={() => s.setPly(session.game.length)}>⏭</Button>
-          </div>}
-          {!playing && session.game.length > 0 && (
-            <input type="range" min={0} max={session.game.length} value={session.ply} aria-label={t('moveSlider')}
-              aria-valuetext={t('moveOfTotal', { n: session.ply, total: session.game.length })}
-              onChange={(e) => s.setPly(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
-          )}
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           {!playing && <p role="status" aria-label={t('gameStatus')} className="text-lg font-black">{(() => {
@@ -463,7 +452,21 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           {/* The game's moves or the view, one at a time. */}
           <SideTabs
             moves={!playing && session.game.length > 0
-              ? <MoveStrip plain={!pictures} moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />
+              ? (
+                // Stepping through the game and its moves together, beside the board.
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button tone="quiet" aria-label={t('firstMove')} onPress={() => s.setPly(0)}>⏮</Button>
+                    <Button tone="quiet" aria-label={t('prevMove')} onPress={() => s.stepPly(-1)}>◀</Button>
+                    <Button tone="quiet" aria-label={t('nextMove')} onPress={() => s.stepPly(1)}>▶</Button>
+                    <Button tone="quiet" aria-label={t('lastMove')} onPress={() => s.setPly(session.game.length)}>⏭</Button>
+                  </div>
+                  <input type="range" min={0} max={session.game.length} value={session.ply} aria-label={t('moveSlider')}
+                    aria-valuetext={t('moveOfTotal', { n: session.ply, total: session.game.length })}
+                    onChange={(e) => s.setPly(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
+                  <MoveStrip plain={!pictures} moves={session.game.moves()} ply={session.ply} onPly={s.setPly} white={session.headers.White} black={session.headers.Black} hideFromPly={session.solve ? session.ply : undefined} startFen={session.game.fen(0)} />
+                </div>
+              )
               : null}
             view={<div className="flex flex-wrap items-center gap-2">
               <LookPicker options={options} frozen={false} aside={<LegendPopup on={[session.look.pieces, ...optionsOf(session.look)]} />}

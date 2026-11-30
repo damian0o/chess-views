@@ -29,3 +29,15 @@ export function mount(ui: ReactNode, { store = makeStore(), path = '/' }: { stor
   const result = render(<AppStoreProvider store={store}><EngineProvider workerFactory={quiet}><Router hook={loc.hook}>{ui}</Router></EngineProvider></AppStoreProvider>);
   return { ...result, store, history: loc.history!, navigate: loc.navigate };
 }
+
+/** Beside a game's moves the look picker is the Widok tab: open it (a board with no moves shows the picker at once). */
+export async function showView(): Promise<void> {
+  const { waitFor, screen, fireEvent } = await import('@testing-library/react');
+  await waitFor(() => {
+    if (document.querySelector('[data-look-picker]')) return;
+    const tab = screen.queryByRole('tab', { name: 'Widok' });
+    if (!tab) throw new Error('no picker yet');
+    fireEvent.click(tab);
+    if (!document.querySelector('[data-look-picker]')) throw new Error('no picker yet');
+  });
+}

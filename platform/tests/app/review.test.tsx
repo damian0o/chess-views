@@ -15,7 +15,7 @@ import { defaultProfile } from '@core/storage/index';
 import { en } from '@core/i18n/messages/en';
 import { pl } from '@core/i18n/messages/pl';
 import type { Fen, Step } from '@core/types';
-import { LESSONS, makeStore, mount } from './helpers/harness';
+import { LESSONS, makeStore, mount, showView } from './helpers/harness';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 const withPlayer = async (opts = {}) => { const s = makeStore(); await s.getState().addPlayer({ name: 'Ola', ...opts }); return s; };
@@ -24,6 +24,7 @@ describe('C1: opening another step of a running lesson', () => {
   test('a link to another step of the open lesson opens it, without a loop', async () => {
     const store = await withPlayer();
     const { history, navigate } = mount(<AppRoutes />, { store, path: '/lesson/scholars-mate/s03-roads' });
+    await showView();
     await waitFor(() => expect(store.getState().run?.step.id).toBe('s03-roads'));
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     await act(async () => { navigate('/lesson/scholars-mate/s01-board'); });
@@ -36,6 +37,7 @@ describe('C1: opening another step of a running lesson', () => {
     const store = await withPlayer();
     await store.getState().openLesson('legal-mate', 's02-roads');
     const loc = mount(<AppRoutes />, { store, path: '/lesson/legal-mate/s01-board' });
+    await showView();
     await waitFor(() => expect(store.getState().run?.step.id).toBe('s01-board'));
     await new Promise((r) => setTimeout(r, 50));
     expect(store.getState().run?.step.id).toBe('s01-board');
@@ -68,6 +70,7 @@ describe('I2: the look picker only offers what the lesson allows', () => {
   test('an option not unlocked yet is disabled', async () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/lesson/eyes-on-f7/s01-board' });
+    await showView();
     await screen.findByRole('group', { name: 'Ruchy' });
     const drogi = document.querySelector('[data-option="roads"]') as HTMLButtonElement;
     expect(drogi.disabled).toBe(true);
