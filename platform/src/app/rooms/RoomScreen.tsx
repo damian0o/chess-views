@@ -23,7 +23,11 @@ export function RoomScreen({ id }: { id: string }) {
   const store = useAppStore();
   const tabParam = new URLSearchParams(search).get('tab');
   // A board opened from here comes back here, to the same tab.
-  useEffect(() => { store.setState({ boardFrom: `/room/${id}${tabParam ? `?tab=${tabParam}` : ''}`, noteShownFor: null }); }, [store, id, tabParam]);
+  // Only while the address is this room: on the way out it already holds the next screen's query.
+  useEffect(() => {
+    if (path !== `/room/${id}`) return;
+    store.setState({ boardFrom: `/room/${id}${tabParam ? `?tab=${tabParam}` : ''}`, noteShownFor: null });
+  }, [store, id, tabParam, path]);
   const room = rooms.find((r) => r.id === id);
   if (!(ROOMS as readonly string[]).includes(id) || !room) return <><TopBar title={t('home')} /><main className="p-4"><p>{t('nothingFound')}</p></main></>;
   const view = familyView(rooms, id as Room, family);

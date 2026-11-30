@@ -5,10 +5,11 @@ test('open a room from home, search its positions and open one in the free board
   await addPlayer(page, 'Ola');
   await page.getByRole('article', { name: 'Końcówki' }).getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/room\/endgames$/);
+  await page.getByRole('tab', { name: 'Pozycje' }).click();
+  await expect(page).toHaveURL(/#\/room\/endgames\?tab=positions$/);
   await expect(page.getByRole('article')).toHaveCount(8);
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('lucena');
-  // The room's lesson stays; one position is left.
-  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('article')).toHaveCount(1);
   await page.getByRole('article').filter({ hasText: /Most Luceny/ }).getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/position\/lucena/);
   await expect(page.getByRole('grid')).toBeVisible();
@@ -17,15 +18,15 @@ test('open a room from home, search its positions and open one in the free board
 test('a second position opens, and Back returns to its room', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e)));
   await addPlayer(page, 'Ola');
-  await page.goto('./#/room/endgames');
+  await page.goto('./#/room/endgames?tab=positions');
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('lucena');
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/position\/lucena/);
   const first = page.url();
   await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();   // its note pops up first
   await page.getByRole('button', { name: 'Końcówki', exact: true }).click();   // ◀ back to the room it came from
-  await expect(page).toHaveURL(/#\/room\/endgames$/);
-  await page.goto('./#/room/patterns');
+  await expect(page).toHaveURL(/#\/room\/endgames\?tab=positions$/);
+  await page.goto('./#/room/patterns?tab=positions');
   await page.getByRole('searchbox', { name: 'Szukaj' }).fill('back-rank');
   await page.getByRole('article').getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/position\/back-rank/);
@@ -38,7 +39,7 @@ test('a second position opens, and Back returns to its room', async ({ page }) =
 
 test('a library board: its note pops up on start, fits the screen, and ⓘ in the bar opens it again', async ({ page }, info) => {
   await addPlayer(page, 'Ola');
-  await page.goto('./#/room/patterns');
+  await page.goto('./#/room/patterns?tab=positions');
   await page.getByRole('article', { name: 'Groźba mata szkolnego' }).getByRole('button', { name: 'Otwórz' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/jak to zatrzymasz\?/)).toBeInViewport();
