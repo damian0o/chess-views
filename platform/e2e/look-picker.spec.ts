@@ -87,22 +87,20 @@ test('the picker starts folded on a phone, open on a laptop; on a laptop the mov
   await page.goto('./#/lesson/scholars-mate/s03-roads');
   await openBoard(page);
   const summary = page.locator('[data-look-summary]');
-  await expect(summary).toHaveText(/^Widok: Bierki · Drogi/);
   const moves = page.getByRole('navigation', { name: 'Ruchy' });
+  await expect(moves).toBeVisible();
   if (info.project.name === 'phone') {
-    await expect(moves).toBeVisible();
+    await expect(summary).toHaveText(/^Widok: Bierki · Drogi/);
     expect((await moves.boundingBox())!.y).toBeLessThan((await summary.boundingBox())!.y);
-  } else {
-    await expect(moves).toHaveCount(0);   // a lesson opens on Widok
-    await page.getByRole('tab', { name: 'Ruchy' }).click();
-    await expect(moves).toBeVisible();
-    await page.getByRole('tab', { name: 'Widok' }).click();
-  }
-  if (info.project.name === 'phone') {
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('[data-option]')).toHaveCount(0);
     await openPicker(page);
   } else {
+    // A lesson opens on Ruchy, with ◀ ▶ there too; Widok shows the picker, open.
+    await expect(page.getByRole('tab', { name: 'Ruchy', selected: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Następny ruch' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Widok' }).click();
+    await expect(summary).toHaveText(/^Widok: Bierki · Drogi/);
     await expect(summary).toHaveAttribute('aria-expanded', 'true');
   }
   await expect(page.getByRole('group', { name: 'Strategia' })).toBeVisible();
