@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AppRoutes } from '../../src/app/App';
 import { EngineProvider } from '../../src/app/engine';
@@ -368,5 +368,53 @@ describe('Litery: pieces as letters, next to Klocki', () => {
     expect(document.querySelectorAll('[data-board] img')).toHaveLength(0);
     // The square still says what stands on it.
     expect(screen.getByRole('gridcell', { name: /^e1, biały król/ })).toBeTruthy();
+  });
+});
+
+describe('the preview: the board after a move, nothing played', () => {
+  test('a right click on a piece offers the preview; a dot shows the box after that move; Zamknij brings the board back', async () => {
+    await open({ fen: QUEEN, box: '1' });
+    const count = () => document.querySelector('[data-box-count]')!.textContent;
+    const start = count()!;
+    expect(start).toMatch(/^Pudełko: \d+ pól$/);
+    fireEvent.contextMenu(cell('d1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Podgląd' }));
+    expect(screen.getByText('Podgląd: stuknij kropkę, a zobaczysz planszę po tym ruchu.')).toBeTruthy();
+    tap('d4');
+    expect(screen.getByText('Podgląd: Hd4+')).toBeTruthy();
+    expect(cell('d4').getAttribute('aria-label')).toBe('d4, biały hetman');
+    expect(count()).toMatch(new RegExp(`^${start.replace(' pól', '')} → \\d+ (pole|pola|pól)$`));
+    expect(moves()).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Zamknij podgląd' }));
+    expect(cell('d1').getAttribute('aria-label')).toBe('d1, biały hetman');
+    expect(count()).toBe(start);
+  });
+  test('in a game, Zagraj ten ruch plays the previewed move', async () => {
+    await open({ fen: QUEEN, box: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    fireEvent.contextMenu(cell('d1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Podgląd' }));
+    tap('d4');
+    expect(moves()).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj ten ruch' }));
+    await screen.findByText('Twój ruch: dotknij bierki, potem pola.', {}, { timeout: 2000 });
+    expect(moves()).toMatch(/^1\. Hd4\+ K\S+$/);
+    expect(screen.queryByText(/^Podgląd:/)).toBeNull();
+  });
+  test('a long press offers the preview and its tap is swallowed; an empty square offers nothing', async () => {
+    await open({ fen: QUEEN });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    fireEvent.contextMenu(cell('a5'));
+    expect(screen.queryByRole('button', { name: 'Podgląd' })).toBeNull();
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(cell('d1'), { button: 0, clientX: 10, clientY: 10 });
+      act(() => { vi.advanceTimersByTime(500); });
+      fireEvent.pointerUp(cell('d1'));
+      fireEvent.click(cell('d1'));
+    } finally { vi.useRealTimers(); }
+    expect(screen.getByRole('button', { name: 'Podgląd' })).toBeTruthy();
+    // The swallowed tap picked nothing: no ring on d1.
+    expect(cell('d1').getAttribute('data-tap')).toBeNull();
   });
 });

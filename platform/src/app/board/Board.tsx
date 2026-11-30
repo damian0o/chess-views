@@ -4,6 +4,7 @@
  * cells take no focus. It decides nothing about chess.
  */
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import type React from 'react';
 import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, squareIndex, squareName, type Cell } from '@core/analysis';
 import type { ResolvedScene } from '@core/scene';
 import type { Fen, Square } from '@core/types';
@@ -43,9 +44,15 @@ export interface BoardProps {
   edges?: boolean | undefined;
   /** Extra marks drawn over the board in its 8×8 coordinates (engine arrows). */
   overlay?: ReactNode;
+  /** A long press (or a right click) on a square: the tap that follows it is swallowed. */
+  onLongPress?: ((sq: Square) => void) | undefined;
+  /** A piece moved only for a look (the preview): drawn faded. */
+  ghost?: Square | undefined;
 }
 
-export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, squareNames = false, edges = true, overlay }: BoardProps) {
+const LONG_PRESS_MS = 450;
+
+export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, squareNames = false, edges = true, overlay, onLongPress, ghost }: BoardProps) {
   const t = useT();
   const board = boardFromFen(scene.fen);
   const look = scene.look;
@@ -87,6 +94,20 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
     // Firefox report the square twice.
   };
 
+  // A long press: a timer from the finger going down, cancelled by lifting it early or sliding away.
+  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
+  const cancelPress = () => { if (press.current.timer) clearTimeout(press.current.timer); press.current.timer = null; };
+  const longPressProps = (sq: Square) => onLongPress ? {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      cancelPress();
+      press.current = { timer: setTimeout(() => { press.current.timer = null; press.current.fired = true; onLongPress(sq); }, LONG_PRESS_MS), x: e.clientX, y: e.clientY, fired: false };
+    },
+    onPointerMove: (e: React.PointerEvent) => { if (Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress(); },
+    onPointerUp: cancelPress, onPointerCancel: cancelPress, onPointerLeave: cancelPress,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); cancelPress(); press.current.fired = false; onLongPress(sq); },
+  } : {};
+
   const cell = (row: number, col: number, i: number, j: number) => {
               const sq = squareName(row, col);
       const piece = board[row]?.[col] ?? null;
@@ -101,8 +122,9 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
           tabIndex={stop ? 0 : -1} aria-disabled={onSquare ? undefined : true}
           data-owner={owner} data-box={boxed.has(sq) ? 'true' : undefined} data-house={house} data-focus={focus.has(sq) ? 'true' : undefined}
           data-tap={tapMarks?.right === sq ? 'right' : tapMarks?.wrong === sq ? 'wrong' : undefined}
-          onClick={() => { setCursor([i, j]); onSquare?.(sq); }}
-          onKeyDown={(e) => move(e, i, j)}
+          {...longPressProps(sq)}
+          onClick={() => { setCursor([i, j]); if (press.current.fired) { press.current.fired = false; return; } onSquare?.(sq); }}
+          onKeyDown={(e) => { if (onLongPress && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); onLongPress(sq); return; } move(e, i, j); }}
           className={[
             'relative flex items-center justify-center p-0 transition-colors duration-300 focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--board-focus)]',
             dark ? 'bg-board-dark' : 'bg-board-light',
@@ -111,9 +133,9 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
             (focus.has(sq) || kFrom === sq) ? 'outline outline-4 -outline-offset-4 outline-[var(--board-focus)]' : '',
             tapMarks?.right === sq ? 'shadow-[inset_0_0_0_5px_var(--board-good)]' : tapMarks?.wrong === sq ? 'shadow-[inset_0_0_0_5px_var(--board-bad)]' : '',
           ].join(' ')}>
-          {piece && showPieces && <img src={PIECES[`${piece.color}${piece.type.toUpperCase()}`]} alt={t(pieceKey(piece))} className="relative z-10 h-[88%] w-[88%]" draggable={false} />}
-          {piece && showBlocks && <Block cell={piece} />}
-          {piece && showLetters && <Letter cell={piece} locale={locale} />}
+          {piece && showPieces && <img src={PIECES[`${piece.color}${piece.type.toUpperCase()}`]} alt={t(pieceKey(piece))} className={`relative z-10 h-[88%] w-[88%] ${ghost === sq ? 'opacity-55' : ''}`} draggable={false} />}
+          {piece && showBlocks && <span className={`contents ${ghost === sq ? '[&>*]:opacity-55' : ''}`}><Block cell={piece} /></span>}
+          {piece && showLetters && <span className={`contents ${ghost === sq ? '[&>*]:opacity-55' : ''}`}><Letter cell={piece} locale={locale} /></span>}
           {names && <span aria-hidden="true" data-square-name
             className={`pointer-events-none absolute left-0.5 top-0 z-20 text-[clamp(8px,2.2vw,11px)] font-bold leading-tight text-board-ink/70`}>{sq}</span>}
           {showEdges && j === 0 && <span aria-hidden="true" data-coord
@@ -133,7 +155,7 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
   )) : null;
 
   return (
-    <div data-board data-square-names={names ? 'true' : undefined} className={`relative mx-auto aspect-square w-full max-w-[min(92vw,34rem)] select-none overflow-hidden shadow-card ${names ? 'rounded-lg' : 'rounded-card'}`}>
+    <div data-board data-square-names={names ? 'true' : undefined} style={{ WebkitTouchCallout: 'none' }} className={`relative mx-auto aspect-square w-full max-w-[min(92vw,34rem)] select-none overflow-hidden shadow-card ${names ? 'rounded-lg' : 'rounded-card'}`}>
       {diamond ? (
         // Placed absolutely so its height is definite: the rows' percentage heights need it, or empty
         // squares (with nothing inside to give them a size) collapse to nothing.

@@ -26,7 +26,7 @@ import { optionStates, optionsOf } from '@core/look';
 import { analyse, boardFromFen, kingBox } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
-import { loadGame } from '@core/chess/rules';
+import { loadGame, playMove } from '@core/chess/rules';
 import { formatSan } from '@core/chess/san';
 import { boxGains, kingStepsToHelp, mateMoves, planOf, type BoxGain } from '@core/boxhints';
 import { usePlanLine } from '../board/usePlan';
@@ -70,6 +70,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const play = usePlay();
   const playing = !!play.game;
   const [playHint, setPlayHint] = useState<MessageKey | null>(null);
+  // The preview: a long press on a piece offers it; then a dot shows the board after that move, nothing played.
+  const [bubble, setBubble] = useState<Square | null>(null);
+  const [preview, setPreview] = useState<{ from: Square; to?: Square } | null>(null);
+  useEffect(() => { setBubble(null); setPreview(null); }, [fen, play.game]);
   const resetGuess = () => { setPick({}); setHint(null); setGuess(null); setRevealed(false); };
   // A new position starts a new guess.
   useEffect(() => { resetGuess(); }, [fen, engineOn, session?.look.moves]);
@@ -148,9 +152,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const planFen = planBase && planBox && !play.thinking && !(play.game && playEnd(play.game)) && planBase.split(' ')[1] !== planBox.color ? planBase : null;
   const planLine = usePlanLine(planFen);
   // Mate in N for each move of the picked piece (Mat za), also a hook, so here.
-  const dtmFen = session?.look.dtme && pick.from && !play.thinking ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) ?? null : null;
-  const dtmTos = dtmFen && pick.from ? loadGame({ kind: 'fen', fen: dtmFen }).legalMoves(dtmFen).filter((m) => m.from === pick.from).map((m) => m.to as Square) : [];
-  const mateCounts = useMateCounts(dtmFen, pick.from ?? null, dtmTos);
+  const pickFrom = preview?.from ?? pick.from;
+  const dtmFen = session?.look.dtme && pickFrom && !play.thinking ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) ?? null : null;
+  const dtmTos = dtmFen && pickFrom ? loadGame({ kind: 'fen', fen: dtmFen }).legalMoves(dtmFen).filter((m) => m.from === pickFrom).map((m) => m.to as Square) : [];
+  const mateCounts = useMateCounts(dtmFen, pickFrom ?? null, dtmTos);
   // Mat za (tablice): the app's own table for king and queen or rook against king.
   const tbFen = session?.look.dtm ? ((play.game ? fenOf(play.game) : fen) as Fen | undefined) ?? null : null;
   const tbPiece = tbFen ? heavyOf(tbFen) : null;
@@ -162,7 +167,14 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const roomFrom = boardFrom?.match(/^\/room\/(\w+)$/)?.[1] ?? entry?.room;
   const upFrom = roomFrom && roomFrom in ROOM_NAME ? { to: `/room/${roomFrom}`, label: t(ROOM_NAME[roomFrom as keyof typeof ROOM_NAME]) } : undefined;
   const sessionView = sessionScene(session);
-  const scene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
+  const baseScene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
+  const baseFen = baseScene.fen as Fen;
+  const movesFrom = (sq: Square) => loadGame({ kind: 'fen', fen: baseFen }).legalMoves(baseFen, sq);
+  // The previewed move (a pawn reaching the end becomes a queen) and the board after it.
+  const previewMove = preview?.to ? movesFrom(preview.from).filter((m) => m.to === preview.to).sort((a) => (a.promotion === 'q' ? -1 : 0))[0] : undefined;
+  const previewUci = previewMove ? `${previewMove.from}${previewMove.to}${previewMove.promotion ?? ''}` : null;
+  const after = previewUci ? playMove(baseFen, previewUci) : null;
+  const scene = after ? { ...baseScene, fen: after.fen, ply: 0, moves: [], data: analyse(after.fen, session.look) } : baseScene;
   const names = !!player && showsSquareNames(player);
   // How the game ended, for the banner on the board.
   const ended = play.game ? playEnd(play.game) : null;
@@ -170,7 +182,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     ? (ended.winner === play.game.me ? { tone: 'won' as const, emoji: '🏆', text: t('playWon') } : { tone: 'lost' as const, emoji: '🤖', text: t('playLost') })
     : { tone: 'draw' as const, emoji: '🤝', text: t(ended.kind === 'stalemate' ? 'playStalemate' : ended.reason === 'fifty' ? 'playDrawFifty' : 'playDrawMaterial') }) : null;
   // The engine's plan, only on the boxing side's turn and never while the computer thinks.
-  const plan = planLine ? planOf(planLine.fen, planLine.pv) : null;
+  const plan = planLine && !after ? planOf(planLine.fen, planLine.pv) : null;
   // The plan in words: 1. Wh6 Kd7 2. Wf6 …, numbered from the position's own move number.
   const planWords = (sans: string[]) => {
     const no = Number(scene.fen.split(' ')[5] ?? 1) || 1;
@@ -179,9 +191,9 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const planText = plan?.first ? (plan.first === 'k'
     ? t(plan.holder === 'r' ? 'planKingR' : 'planKingQ')
     : t(plan.holder === 'r' ? 'planMoveR' : 'planMoveQ')) : null;
-  const kingSteps = session.look.opp && scene.data.box ? kingStepsToHelp(scene.fen as Fen) : null;
+  const kingSteps = session.look.opp && scene.data.box && !after ? kingStepsToHelp(scene.fen as Fen) : null;
   // While playing, the box line says how much the box changed since the child's previous turn.
-  const before = play.game && scene.data.box ? previousTurn(play.game) : null;
+  const before = after ? baseFen : play.game && scene.data.box ? previousTurn(play.game) : null;
   const boxBefore = before ? analyse(before, { pieces: 'pieces', box: true }).box : null;
   const HINT_LABEL: Record<BoxHint, MessageKey> = { push: 'hintPush', gain: 'hintGain', opp: 'hintOpp', stale: 'hintStale', mate: 'hintMate', plan: 'hintPlan', dtm: 'hintDtm', dtme: 'hintDtmEngine', wall: 'hintWall' };
   const boxLine = session.look.box
@@ -216,8 +228,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const dotGain = (g: BoxGain, stale: boolean, mate: boolean, dtm: boolean): DotGain => {
     if (mate && g.mate) return { text: t('gainMate'), tone: 'good' };
     if (stale && g.warn === 'stalemate') return { text: t('gainStale'), tone: 'danger' };
-    const tb = session.look.dtm && pickFen && pick.from
-      ? (!tbPiece ? null : !tbReady ? undefined : tablesMateAfter(pickFen, `${pick.from}${g.to}`))
+    const tb = session.look.dtm && pickFen && pickFrom
+      ? (!tbPiece ? null : !tbReady ? undefined : tablesMateAfter(pickFen, `${pickFrom}${g.to}`))
       : undefined;
     const n = session.look.dtm ? tb : mateCounts[g.to];
     const base = dtm ? (n === undefined ? '…' : n === null ? '–' : `M${n}`) : g.delta < 0 ? `−${-g.delta}` : g.delta > 0 ? `+${g.delta}` : '0';
@@ -227,13 +239,38 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   };
   // The picked piece and where it can go, from the position the tap was judged on.
   const pickFen = (play.game ? fenOf(play.game) : fen) as Fen | undefined;
-  const picked = pick.from && pickFen
+  const picked = pickFrom && pickFen
     ? {
-      from: pick.from,
-      to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pick.from).map((m) => m.to as Square),
-      ...(session.look.gain || session.look.dtm || session.look.dtme ? { gains: Object.fromEntries(boxGains(pickFen, pick.from).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate, !!(session.look.dtm || session.look.dtme))])) } : {}),
+      from: pickFrom,
+      to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pickFrom).map((m) => m.to as Square),
+      ...(session.look.gain || session.look.dtm || session.look.dtme ? { gains: Object.fromEntries(boxGains(pickFen, pickFrom).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate, !!(session.look.dtm || session.look.dtme))])) } : {}),
     }
     : undefined;
+  // A preview needs a quiet board: not in the guess game or the knight view, not while the computer thinks, and in a game only on the child's turn.
+  const myTurn = !play.game || (toMove(play.game) === play.game.me && !play.thinking && !ended);
+  const canPreview = !guessing && session.look.moves !== 'knight' && myTurn && !session.look.diamond;
+  const onLongPress = (sq: Square) => {
+    if (!canPreview || movesFrom(sq).length === 0) return;
+    setPick({}); setPreview(null); setBubble(sq);
+  };
+  const onPreviewTap = (sq: Square) => {
+    if (bubble) { setBubble(null); return; }
+    if (!preview) return;
+    if (movesFrom(preview.from).some((m) => m.to === sq)) setPreview({ from: preview.from, to: sq });
+    else if (sq === preview.from) setPreview({ from: preview.from });
+    else if (movesFrom(sq).length > 0) setPreview({ from: sq });
+  };
+  const playPreview = () => { if (previewUci && play.game) { play.move(previewUci); setPreview(null); setPick({}); } };
+  // Where the bubble sits: above its square (below it on the top row), kept inside the board at the edges.
+  const bubbleAt = (sq: Square) => {
+    let col = sq.charCodeAt(0) - 97, row = 8 - Number(sq[1]);
+    if (session.flip) { col = 7 - col; row = 7 - row; }
+    const x = col === 0 ? '0%' : col === 7 ? '-100%' : '-50%';
+    const left = col === 0 ? 0 : col === 7 ? 100 : (col + 0.5) * 12.5;
+    return row === 0
+      ? { left: `${left}%`, top: `${12.5}%`, transform: `translate(${x}, 4px)` }
+      : { left: `${left}%`, top: `${row * 12.5}%`, transform: `translate(${x}, calc(-100% - 4px))` };
+  };
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();
   const copy = async () => {
@@ -252,9 +289,18 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
         <div className="flex min-w-0 flex-col gap-3">
           <div className="relative">
           <Board scene={scene} flip={session.flip} squareNames={names} knightSquare={knight}
-            onSquare={playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
-            tapMarks={pick.from ? { right: pick.from } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
+            onSquare={bubble || preview ? onPreviewTap : playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
+            tapMarks={pickFrom ? { right: pickFrom } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
+            onLongPress={canPreview ? onLongPress : undefined} ghost={after ? preview?.to : undefined}
             overlay={!playing && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
+            {bubble && (
+              <div className="absolute z-40" style={bubbleAt(bubble)}>
+                <button type="button" data-preview-open autoFocus onClick={() => { setPreview({ from: bubble }); setBubble(null); }}
+                  className="whitespace-nowrap rounded-full border-2 border-white bg-ink px-4 py-2 text-base font-black text-surface shadow-card focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus)]">
+                  <span aria-hidden="true">👁 </span>{t('previewOpen')}
+                </button>
+              </div>
+            )}
             {gameEnd && (
               // The end of the game, big and on the board, so it cannot be missed.
               // A layer of its own centres the card: the Kredki theme makes every card position: relative.
@@ -267,6 +313,13 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
               </div>
             )}
           </div>
+          {preview && (
+            <div data-preview role="status" className="flex flex-wrap items-center gap-2 rounded-card bg-card p-3 shadow-card">
+              <p className="w-full font-black"><span aria-hidden="true">👁 </span>{after && previewMove ? t('previewMove', { move: formatSan(previewMove.san, player?.locale ?? 'pl') }) : t('previewPick')}</p>
+              {after && playing && <Button onPress={playPreview}>{t('previewPlay')}</Button>}
+              <Button tone="quiet" onPress={() => setPreview(null)}>{t('previewClose')}</Button>
+            </div>
+          )}
           {session.look.strategy === 'areas' && scene.data.areas && (
             <p data-areas-count className="font-black">{t('areasCount', { w: scene.data.areas.counts.w, b: scene.data.areas.counts.b, none: scene.data.areas.counts.none })}</p>
           )}
