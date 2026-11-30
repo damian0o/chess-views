@@ -28,6 +28,24 @@ describe('eksp', () => {
   });
 });
 
+describe('hints cost eksp', () => {
+  test('small hints halve the eksp, big ones leave a fifth (at least 1 for a mate); plain views cost nothing', () => {
+    expect(tryXp(mate(7, 7, { helps: ['gain'] }))).toBe(8);
+    expect(tryXp(mate(7, 7, { helps: ['preview', 'wall'] }))).toBe(8);
+    expect(tryXp(mate(7, 7, { helps: ['gain', 'engine'] }))).toBe(3);
+    expect(tryXp(mate(30, 7, { helps: ['dtm'] }))).toBe(2);
+    expect(tryXp(mate(7, 7, { helps: [] }))).toBe(15);
+    expect(tryXp({ ...miss, helps: ['plan'] })).toBe(0);
+  });
+  test('Mistrz only without hints; Dobrze only without big hints', () => {
+    const small = (m: number) => mate(m, 7, { helps: ['gain'] });
+    const big = (m: number) => mate(m, 7, { helps: ['plan'] });
+    expect(taskLevel([small(7), small(8), small(7)])).toBe(2);
+    expect(taskLevel([big(7), big(8), big(7)])).toBe(1);
+    expect(taskLevel([mate(7, 7), mate(8, 7), mate(7, 7)])).toBe(3);
+  });
+});
+
 describe('levels', () => {
   test('a task: none, Ćwiczy, Umie, Dobrze, Mistrz', () => {
     expect(taskLevel(undefined)).toBeNull();

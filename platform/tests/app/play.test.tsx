@@ -443,6 +443,13 @@ describe('mate tasks: a try is saved with its eksp', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Losowa' }));
     await waitFor(() => expect(m.history.at(-1)).toMatch(/[?&]task=queen-mate$|^\/board\?fen=/));
   });
+  test('with hints on, the eksp is smaller and the banner says so', async () => {
+    const m = await open({ fen: MATE_IN_ONE, box: '1', gain: '1', task: 'queen-mate' });
+    await screen.findByText('Twój ruch: dotknij bierki, potem pola.');
+    tap('h2', 'h8');
+    expect(await screen.findByText('+8 eksp (z podpowiedziami) · Mat w 1 ruchu (idealnie 1)')).toBeTruthy();
+    expect(m.store.getState().player!.stats.tasks['queen-mate']).toEqual([expect.objectContaining({ helps: ['gain'] })]);
+  });
   test('a game on a board that is not a task saves nothing', async () => {
     const m = await open({ fen: MATE_IN_ONE, box: '1' });
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));

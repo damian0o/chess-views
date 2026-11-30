@@ -9,6 +9,8 @@ export const KEEP = 10;
 export const TrySchema = z.object({
   at: z.number(), ms: z.number().nonnegative(), moves: z.number().int().nonnegative(), ideal: z.number().int().nonnegative(),
   result: z.enum(['mate', 'stalemate', 'draw']), undos: z.number().int().nonnegative(),
+  /** The hints switched on at any time during the try (box hints, Podgląd, Silnik). */
+  helps: z.array(z.string()).optional(),
 });
 export type Try = z.infer<typeof TrySchema>;
 export const RunSchema = z.object({ at: z.number(), ms: z.number().nonnegative(), questions: z.number().int().nonnegative(), firstTry: z.number().int().nonnegative() });
@@ -23,11 +25,26 @@ export const EMPTY_STATS: Stats = { xp: 0, tasks: {}, lessons: {} };
 
 export type Level = 0 | 1 | 2 | 3;
 
-/** Eksp for a try: 10 for a mate, +5 within one move of ideal or +2 within four, no bonus after a take-back. */
+/** Small hints show the way a little: half the eksp. */
+export const SMALL_HELPS = ['gain', 'push', 'stale', 'wall', 'preview'] as const;
+/** Big hints all but give the move: a fifth of the eksp. */
+export const BIG_HELPS = ['opp', 'mate', 'plan', 'dtm', 'dtme', 'engine'] as const;
+export type HelpSize = 'none' | 'small' | 'big';
+export function helpSize(helps: readonly string[] | undefined): HelpSize {
+  const h = helps ?? [];
+  return h.some((x) => (BIG_HELPS as readonly string[]).includes(x)) ? 'big' : h.some((x) => (SMALL_HELPS as readonly string[]).includes(x)) ? 'small' : 'none';
+}
+
+/**
+ * Eksp for a try: 10 for a mate, +5 within one move of ideal or +2 within four, no bonus after a take-back;
+ * half with small hints, a fifth with big ones (at least 1 for a mate).
+ */
 export function tryXp(t: Try): number {
   if (t.result !== 'mate') return 0;
   const over = t.moves - t.ideal;
-  return 10 + (t.undos > 0 ? 0 : over <= 1 ? 5 : over <= 4 ? 2 : 0);
+  const base = 10 + (t.undos > 0 ? 0 : over <= 1 ? 5 : over <= 4 ? 2 : 0);
+  const size = helpSize(t.helps);
+  return size === 'none' ? base : Math.max(1, Math.round(base * (size === 'small' ? 0.5 : 0.2)));
 }
 /** Eksp for a lesson run: 10, +2 for each question right at the first attempt. */
 export const runXp = (r: Run): number => 10 + 2 * r.firstTry;
@@ -42,16 +59,18 @@ export function recordRun(s: Stats, id: string, r: Run): Stats {
 }
 
 /**
- * A task's level from its last 5 tries. 3 Mistrz: the last 3 are mates within one move of ideal; 2 Dobrze: 3 or more
- * mates averaging within four of ideal; 1 Umie: a mate; 0 Ćwiczy: tries but no mate. Null: no tries.
+ * A task's level from its last 5 tries. 3 Mistrz: the last 3 are mates within one move of ideal, without hints; 2 Dobrze:
+ * 3 or more mates without big hints averaging within four of ideal; 1 Umie: a mate; 0 Ćwiczy: tries but no mate. Null: no tries.
  */
 export function taskLevel(tries: Try[] | undefined): Level | null {
   if (!tries?.length) return null;
   const last = tries.slice(-5);
   const mates = last.filter((t) => t.result === 'mate');
   const last3 = tries.slice(-3);
-  if (last3.length === 3 && last3.every((t) => t.result === 'mate' && t.moves - t.ideal <= 1)) return 3;
-  if (mates.length >= 3 && mates.reduce((a, t) => a + t.moves - t.ideal, 0) / mates.length <= 4) return 2;
+  // Mistrz: no hints at all; Dobrze: no big hints.
+  if (last3.length === 3 && last3.every((t) => t.result === 'mate' && t.moves - t.ideal <= 1 && helpSize(t.helps) === 'none')) return 3;
+  const fair = mates.filter((t) => helpSize(t.helps) !== 'big');
+  if (fair.length >= 3 && fair.reduce((a, t) => a + t.moves - t.ideal, 0) / fair.length <= 4) return 2;
   return mates.length > 0 ? 1 : 0;
 }
 /** The fastest mate, in ms, or null. */

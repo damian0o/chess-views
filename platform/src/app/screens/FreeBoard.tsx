@@ -92,8 +92,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const [taskId, setTaskId] = useState<string | null>(null);
   const pendingStart = useRef(false);
   useEffect(() => { if (taskParam) { setTaskId(taskParam); pendingStart.current = true; } }, [taskParam]);
-  const tryRef = useRef<{ key: string; start: string; firstAt: number | null; undos: number; len: number; done: boolean } | null>(null);
-  const [lastTry, setLastTry] = useState<{ xp: number; moves: number; ideal: number } | null>(null);
+  const tryRef = useRef<{ key: string; start: string; firstAt: number | null; undos: number; len: number; done: boolean; helps: Set<string> } | null>(null);
+  const [lastTry, setLastTry] = useState<{ xp: number; moves: number; ideal: number; helped: boolean } | null>(null);
   const resetGuess = () => { setPick({}); setHint(null); setGuess(null); setRevealed(false); };
   // A new position starts a new guess.
   useEffect(() => { resetGuess(); }, [fen, engineOn, session?.look.moves]);
@@ -118,7 +118,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     const cur = tryRef.current;
     if (!cur || cur.start !== startFen || g.fens.length === 1) {
       tryRef.current = taskKey && heavyOf(startFen) && mateDistance(startFen) !== null
-        ? { key: taskKey, start: startFen, firstAt: null, undos: 0, len: g.fens.length, done: false } : null;
+        ? { key: taskKey, start: startFen, firstAt: null, undos: 0, len: g.fens.length, done: false, helps: new Set<string>() } : null;
       if (g.fens.length === 1) setLastTry(null);
       return;
     }
@@ -131,10 +131,19 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       const mine = g.fens.slice(0, -1).filter((f) => (f.split(' ')[1] ?? 'w') === g.me).length;
       const ideal = mateDistance(startFen as Fen) ?? 0;
       const t0: Try = { at: Date.now(), ms: Math.max(0, Date.now() - (cur.firstAt ?? Date.now())), moves: mine, ideal,
-        result: end.kind === 'mate' && end.winner === g.me ? 'mate' : end.kind === 'stalemate' ? 'stalemate' : 'draw', undos: cur.undos };
-      void recordTry(cur.key, t0).then((xp) => setLastTry({ xp, moves: mine, ideal }));
+        result: end.kind === 'mate' && end.winner === g.me ? 'mate' : end.kind === 'stalemate' ? 'stalemate' : 'draw', undos: cur.undos,
+        ...(cur.helps.size ? { helps: [...cur.helps].sort() } : {}) };
+      void recordTry(cur.key, t0).then((xp) => setLastTry({ xp, moves: mine, ideal, helped: cur.helps.size > 0 }));
     }
   }, [play.game, taskKey, recordTry]);
+  // Every hint on at any time during the try is noted: hints cost eksp (small ones half, big ones four fifths).
+  useEffect(() => {
+    const cur = tryRef.current;
+    if (!cur || cur.done || !session) return;
+    for (const h of BOX_HINTS) if (session.look[h] && session.look.box) cur.helps.add(h);
+    if (session.look.engine) cur.helps.add('engine');
+    if (preview) cur.helps.add('preview');
+  });
   const HINT: Record<string, MessageKey> = { opponent: 'guessOpponent', empty: 'guessEmpty', illegal: 'guessIllegal', stuck: 'guessStuck' };
   const onGuessTap = (sq: Square) => {
     if (!fen || guess) return;
@@ -390,7 +399,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
                   <p className="text-2xl font-black">{gameEnd.emoji} {gameEnd.text}</p>
                   {lastTry && (
                     <p data-try className="text-lg font-black">
-                      {lastTry.xp > 0 ? `${t('xpGained', { xp: lastTry.xp })} · ` : ''}{gameEnd.tone === 'won' ? t('tryMoves', { count: lastTry.moves, ideal: lastTry.ideal }) : t('tryMissed')}
+                      {lastTry.xp > 0 ? `${t(lastTry.helped ? 'xpGainedHelped' : 'xpGained', { xp: lastTry.xp })} · ` : ''}{gameEnd.tone === 'won' ? t('tryMoves', { count: lastTry.moves, ideal: lastTry.ideal }) : t('tryMissed')}
                     </p>
                   )}
                   <div className="flex flex-wrap justify-center gap-2">
