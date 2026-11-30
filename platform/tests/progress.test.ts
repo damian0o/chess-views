@@ -12,28 +12,28 @@ const v1 = { version: 1, id: 'kid', age: 'kids', experience: 'basic', locale: 'p
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('profile version 4', () => {
-  test('migrateProfile: a version 1 profile becomes version 4 with progress kept', () => {
+describe('profile version 5', () => {
+  test('migrateProfile: a version 1 profile becomes version 5 with progress kept', () => {
     const p = migrateProfile(v1);
-    expect(p).toMatchObject({ version: 4, id: 'kid', avatar: 'violet', unlocked: [], progress: { fx: { reachedStep: 's03', done: false } } });
+    expect(p).toMatchObject({ version: 5, id: 'kid', avatar: 'violet', unlocked: [], progress: { fx: { reachedStep: 's03', done: false } } });
   });
-  test('migrateProfile: version 5, garbage and null give null', () => {
-    expect(migrateProfile({ ...v1, version: 5 })).toBeNull();
+  test('migrateProfile: version 6, garbage and null give null', () => {
+    expect(migrateProfile({ ...v1, version: 6 })).toBeNull();
     expect(migrateProfile('nope')).toBeNull();
     expect(migrateProfile(null)).toBeNull();
   });
   test('migrateProfile: a version 1 profile with a bad age keeps the rest and gets the default age', () => {
     const p = migrateProfile({ ...v1, age: 'toddler' });
-    expect([p?.version, p?.id, p?.age]).toEqual([4, v1.id, 'kids']);
+    expect([p?.version, p?.id, p?.age]).toEqual([5, v1.id, 'kids']);
   });
-  test('LocalProfileStore: a stored version 1 profile loads as version 4', async () => {
+  test('LocalProfileStore: a stored version 1 profile loads as version 5', async () => {
     const data: Record<string, string> = { 'chess-views:profiles': JSON.stringify({ profiles: { kid: v1 } }) };
     const store = createLocalProfileStore({ getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: () => {} });
-    expect((await store.load('kid'))?.version).toBe(4);
+    expect((await store.load('kid'))?.version).toBe(5);
     expect(await store.list()).toEqual([{ id: 'kid', age: 'kids', avatar: 'violet' }]);
   });
   test('defaultProfile takes name, age, locale and avatar', () => {
-    expect(defaultProfile({ name: 'Ola', age: 'teens', locale: 'en', avatar: 'green' })).toMatchObject({ version: 4, name: 'Ola', age: 'teens', locale: 'en', avatar: 'green', theme: { family: 'teens', mode: 'system' } });
+    expect(defaultProfile({ name: 'Ola', age: 'teens', locale: 'en', avatar: 'green' })).toMatchObject({ version: 5, name: 'Ola', age: 'teens', locale: 'en', avatar: 'green', theme: { family: 'teens', mode: 'system' } });
   });
   test('defaultProfile works without crypto.randomUUID', () => {
     vi.stubGlobal('crypto', {});

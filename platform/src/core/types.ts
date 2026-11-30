@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { FlashStateSchema } from './flash/types';
+import { StatsSchema } from './stats';
 export { EMPTY_FLASH, SET_IDS, type FlashState, type SetId, type SetState, type TaskHistory } from './flash/types';
 
 // ---------- lists defined once ----------
@@ -207,6 +208,8 @@ export const ProfileV1Schema = z.object({ version: z.literal(1), ...profileField
 export const ProfileV2Schema = z.object({ version: z.literal(2), ...profileFields, unlockedLayers: z.array(z.string()), avatar: AvatarSchema });
 /** Version 3: unlocked board look options, no flash state. Read only to migrate. */
 export const ProfileV3Schema = z.object({ version: z.literal(3), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema });
-/** The current profile: adds the Błysk flash state. */
-export const ProfileSchema = z.object({ version: z.literal(4), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema, flash: FlashStateSchema });
+/** Version 4: adds the Błysk flash state. Read only to migrate. */
+export const ProfileV4Schema = z.object({ version: z.literal(4), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema, flash: FlashStateSchema });
+/** The current profile: adds the results (tries at mate tasks, lesson runs, eksp). */
+export const ProfileSchema = z.object({ version: z.literal(5), ...profileFields, unlocked: z.array(OptionIdSchema), avatar: AvatarSchema, flash: FlashStateSchema, stats: StatsSchema });
 export type Profile = z.infer<typeof ProfileSchema>;

@@ -107,27 +107,27 @@ describe('LocalProfileStore', () => {
 });
 
 
-describe('profile version 4', () => {
+describe('profile version 5', () => {
   const v3 = { version: 3, avatar: 'violet', id: 'p3', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: { 'scholars-mate': { reachedStep: 's03-roads', done: false } }, unlocked: ['roads'] };
   test('a new profile has an empty flash state', () => {
     const p = defaultProfile();
-    expect(p.version).toBe(4);
+    expect(p.version).toBe(5);
     expect(p.flash).toEqual(EMPTY_FLASH);
   });
   test('a version 3 profile migrates with an empty flash and keeps everything else', () => {
     const p = migrateProfile(v3)!;
-    expect(p.version).toBe(4);
+    expect(p.version).toBe(5);
     expect(p.progress).toEqual(v3.progress);
     expect(p.unlocked).toEqual(['roads']);
     expect(p.flash).toEqual(EMPTY_FLASH);
   });
-  test('v1 and v2 profiles reach version 4', () => {
+  test('v1 and v2 profiles reach version 5', () => {
     const v2 = { version: 2, avatar: 'violet', id: 'p2', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: {}, unlockedLayers: ['pieces', 'shapes'] };
     const { avatar: _avatar, ...rest } = v2;
     const v1 = { ...rest, version: 1, id: 'p1' };
     for (const raw of [v2, v1]) {
       const p = migrateProfile(raw)!;
-      expect([p.version, p.flash]).toEqual([4, EMPTY_FLASH]);
+      expect([p.version, p.flash]).toEqual([5, EMPTY_FLASH]);
     }
   });
   test('a bad flash entry is dropped, the rest kept', () => {
@@ -151,5 +151,17 @@ describe('profile version 4', () => {
     await s.save(p);
     const back = await s.import(await s.export('kid-7'));
     expect(back.flash.round).toBe(7);
+  });
+});
+
+describe('profile version 5: results', () => {
+  test('a version 4 profile gets empty results; a broken result is dropped, good ones stay', async () => {
+    const { migrateProfile } = await import('../src/core/storage/migrate');
+    const { EMPTY_STATS } = await import('../src/core/stats');
+    const base = { id: 'kid', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'crayons', mode: 'system' }, pieceStyle: 'images', progress: {}, unlocked: [], avatar: 'violet', flash: { round: 0, sets: {}, tasks: {} } };
+    expect(migrateProfile({ ...base, version: 4 })?.stats).toEqual(EMPTY_STATS);
+    const good = { at: 1, ms: 2, moves: 9, ideal: 7, result: 'mate', undos: 0 };
+    const p = migrateProfile({ ...base, version: 5, stats: { xp: 15, tasks: { 'queen-mate': [good, { at: 'x' }] }, lessons: { l: { count: 'x', runs: [{ at: 1, ms: 1, questions: 2, firstTry: 2 }] } } } });
+    expect(p?.stats).toEqual({ xp: 15, tasks: { 'queen-mate': [good] }, lessons: { l: { count: 1, runs: [{ at: 1, ms: 1, questions: 2, firstTry: 2 }] } } });
   });
 });

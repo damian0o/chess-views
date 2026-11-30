@@ -41,8 +41,8 @@ describe('types', () => {
     expect(ok(StepSchema, { id: 'attack-houses', scene, explain: { kids: 'x' } })).toBe(true);
     expect(ok(StepSchema, { id: 'Step 1', scene, explain: { kids: 'x' } })).toBe(false);
   });
-  test('Profile: version 4, locale pl|en, age kids|teens|adults', () => {
-    const p = { version: 4, flash: { round: 0, sets: {}, tasks: {} }, avatar: 'violet', id: 'p1', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: {}, unlocked: ['roads'] };
+  test('Profile: version 5, locale pl|en, age kids|teens|adults', () => {
+    const p = { version: 5, stats: { xp: 0, tasks: {}, lessons: {} }, flash: { round: 0, sets: {}, tasks: {} }, avatar: 'violet', id: 'p1', age: 'kids', experience: 'basic', locale: 'pl', theme: { family: 'kids', mode: 'system' }, pieceStyle: 'images', progress: {}, unlocked: ['roads'] };
     expect(ok(ProfileSchema, p)).toBe(true);
     expect(ok(ProfileSchema, { ...p, version: 1 })).toBe(false);
     expect(ok(ProfileSchema, { ...p, locale: 'de' })).toBe(false);
