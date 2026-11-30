@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test } from 'vitest';
 import { infoFromSan, moveInfo, splitMoves } from '../src/core/moveinfo';
 import type { Fen } from '../src/core/types';
@@ -27,5 +28,20 @@ describe('a move as pictures', () => {
     ]);
     expect(parts.filter((p) => typeof p === 'string').join('')).toBe('Tak: po  pudełko ma 16 pól, a  bije. Pole f7 i e4 to pola. Hetman,  i .');
     expect(splitMoves('Qxe7, O-O', 'en').filter((p) => typeof p !== 'string')).toEqual([{ san: 'Qxe7', raw: 'Qxe7' }, { san: 'O-O', raw: 'O-O' }]);
+  });
+});
+
+describe('moves as pictures in lesson text', () => {
+  test('check shows only as written', async () => {
+    const { render, screen, cleanup } = await import('@testing-library/react');
+    const { SanChip } = await import('../src/app/board/MoveChip');
+    const { createElement } = await import('react');
+    const fen = '8/8/8/4k3/8/8/8/3QK3 w - - 0 1';
+    render(createElement(SanChip, { san: 'Qd4', fen }));
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('biały hetman z d1 na d4');
+    cleanup();
+    render(createElement(SanChip, { san: 'Qd4+', fen }));
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('biały hetman z d1 na d4 – szach');
+    cleanup();
   });
 });

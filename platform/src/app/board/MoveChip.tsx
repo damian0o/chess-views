@@ -41,9 +41,13 @@ export function MoveChip({ info, takes }: { info: MoveInfo; takes?: boolean }) {
   );
 }
 
-/** A move from its SAN: in `fen` when given (everything known), else from the SAN alone. */
+/**
+ * A move from its SAN: in `fen` when given (the square it came from and what it takes), else from the SAN alone.
+ * Check and mate show only as written, so a question's answers never give them away.
+ */
 export function SanChip({ san, fen, color }: { san: string; fen?: string | undefined; color?: Color }) {
-  const info = fen ? moveInfo(fen as Fen, san) : null;
+  const found = fen ? moveInfo(fen as Fen, san) : null;
+  const info = found ? { ...found, check: san.endsWith('+'), mate: san.endsWith('#') } : null;
   if (info) return <MoveChip info={info} />;
   const bare = infoFromSan(san, color);
   return bare ? <MoveChip info={bare} takes={bare.takes} /> : <>{san}</>;
