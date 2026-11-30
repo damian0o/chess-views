@@ -107,11 +107,12 @@ test('Mat za: tablice on the rook board: Re4 shrinks the box most but mates in 1
   await page.goto(`./#/board?fen=${encodeURIComponent('8/8/8/2k5/R7/8/8/4K3 w - - 0 1')}&box=1&dtm=1`);
   await page.getByRole('button', { name: 'Zagraj z komputerem' }).click();
   await page.getByRole('gridcell', { name: /^a4\b/ }).click();
-  await expect(page.locator('[data-gain="e4"]')).toHaveText('M16⚠', { timeout: 15000 });
-  await expect(page.locator('[data-gain="h4"]')).toHaveText('M15');
+  await expect(page.locator('[data-dtm="e4"]')).toHaveText('📖16', { timeout: 15000 });
+  await expect(page.locator('[data-gain="e4"]')).toHaveText('⚠');   // the rook can be attacked there
+  await expect(page.locator('[data-dtm="h4"]')).toHaveText('📖15');
   await page.screenshot({ path: test.info().outputPath('rook-rook.png') });
   await page.getByRole('gridcell', { name: /^e1\b/ }).click();
-  await expect(page.locator('[data-gain="d2"]')).toHaveText('M14');
+  await expect(page.locator('[data-dtm="d2"]')).toHaveText('📖14');
   await page.screenshot({ path: test.info().outputPath('rook-king.png') });
 });
 
