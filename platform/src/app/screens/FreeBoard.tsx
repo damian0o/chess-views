@@ -298,17 +298,24 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     : null;
   const canPlay = !!fen && judgeable(fen as Fen);
   // A dot's label: Mat for a mating move, Pat for stalemate (only with its switch), else how much the box changes.
-  const dotGain = (g: BoxGain, stale: boolean, mate: boolean, dtm: boolean): DotGain => {
-    if (mate && g.mate) return { text: t('gainMate'), tone: 'good' };
-    if (stale && g.warn === 'stalemate') return { text: t('gainStale'), tone: 'danger' };
+  // A dot's labels: the box change (Ile mniej), Mat or Pat above; mate in N from the tables and from the engine under it, both
+  // when both are on, so they can be compared.
+  const dotGain = (g: BoxGain, stale: boolean, mate: boolean): DotGain => {
+    const count = (n: number | null | undefined) => (n === undefined ? '…' : n === null ? '–' : String(n));
     const tb = session.look.dtm && pickFen && pickFrom
       ? (!tbPiece ? null : !tbReady ? undefined : tablesMateAfter(pickFen, `${pickFrom}${g.to}`))
       : undefined;
-    const n = session.look.dtm ? tb : mateCounts[g.to];
-    const base = dtm ? (n === undefined ? '…' : n === null ? '–' : `M${n}`) : g.delta < 0 ? `−${-g.delta}` : g.delta > 0 ? `+${g.delta}` : '0';
+    const under = {
+      ...(session.look.dtm ? { tables: count(tb) } : {}),
+      ...(session.look.dtme ? { engine: count(mateCounts[g.to]) } : {}),
+    };
+    if (mate && g.mate) return { text: t('gainMate'), tone: 'good', ...under };
+    if (stale && g.warn === 'stalemate') return { text: t('gainStale'), tone: 'danger', ...under };
+    if (!session.look.gain) return { ...under, ...(g.threat ? { text: '⚠', tone: 'warn' as const } : {}) };
+    const base = g.delta < 0 ? `−${-g.delta}` : g.delta > 0 ? `+${g.delta}` : '0';
     // ⚠: the lone king can attack the piece next move.
     const text = g.threat ? `${base}⚠` : base;
-    return g.warn === 'hanging' ? { text, tone: 'danger' } : g.threat ? { text, tone: 'warn' } : { text };
+    return g.warn === 'hanging' ? { text, tone: 'danger', ...under } : g.threat ? { text, tone: 'warn', ...under } : { text, ...under };
   };
   // The picked piece and where it can go, from the position the tap was judged on.
   const pickFen = (play.game ? fenOf(play.game) : fen) as Fen | undefined;
@@ -316,7 +323,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     ? {
       from: pickFrom,
       to: loadGame({ kind: 'fen', fen: pickFen }).legalMoves(pickFen).filter((m) => m.from === pickFrom).map((m) => m.to as Square),
-      ...(session.look.gain || session.look.dtm || session.look.dtme ? { gains: Object.fromEntries(boxGains(pickFen, pickFrom).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate, !!(session.look.dtm || session.look.dtme))])) } : {}),
+      ...(session.look.gain || session.look.dtm || session.look.dtme ? { gains: Object.fromEntries(boxGains(pickFen, pickFrom).map((g) => [g.to, dotGain(g, !!session.look.stale, !!session.look.mate)])) } : {}),
     }
     : undefined;
   // A preview needs a quiet board: not in the guess game or the knight view, not while the computer thinks, and in a game only on the child's turn.

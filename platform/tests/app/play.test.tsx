@@ -316,15 +316,24 @@ describe('better move hints', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('a4');
     // From the table: Re4 shrinks the box most but mates later than the best rook moves.
-    await waitFor(() => expect(document.querySelector('[data-gain="e4"]')?.textContent).toMatch(/^M\d+⚠$/), { timeout: 5000 });
-    const n = (sq: string) => Number(document.querySelector(`[data-gain="${sq}"]`)!.textContent!.match(/\d+/)![0]);
+    await waitFor(() => expect(document.querySelector('[data-dtm="e4"]')?.textContent).toMatch(/^📖\d+$/), { timeout: 5000 });
+    expect(document.querySelector('[data-gain="e4"]')?.textContent).toMatch(/^−\d+⚠$/);   // Ile mniej stays above the dot
+    const n = (sq: string) => Number(document.querySelector(`[data-dtm="${sq}"]`)!.textContent!.match(/\d+/)![0]);
     expect(n('e4')).toBeGreaterThanOrEqual(14);
   });
   test('Mat za (silnik): each dot asks the engine and says M3', async () => {
     await open({ fen: R, box: '1', gain: '1', dtme: '1' }, [], matedIn2);
     fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
     tap('a4');
-    await waitFor(() => expect(document.querySelector('[data-gain="h4"]')?.textContent).toBe('M3'));
+    await waitFor(() => expect(document.querySelector('[data-dtme="h4"]')?.textContent).toBe('⚙3'));
+  });
+  test('Mat za: tablice and silnik together: both numbers under each dot, side by side', async () => {
+    await open({ fen: R, box: '1', dtm: '1', dtme: '1' }, [], matedIn2);
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('a4');
+    await waitFor(() => expect(document.querySelector('[data-dtme="h4"]')?.textContent).toBe('⚙3'));
+    await waitFor(() => expect(document.querySelector('[data-dtm="h4"]')?.textContent).toMatch(/^📖\d+$/), { timeout: 5000 });
+    expect(document.querySelector('[data-gain="h4"]')).toBeNull();   // Ile mniej is off
   });
   test('Twój król says how many moves the king needs to help', async () => {
     await open({ fen: R, box: '1', opp: '1' });
