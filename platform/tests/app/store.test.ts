@@ -55,7 +55,30 @@ describe('store', () => {
     await s.getState().next();
     expect(s.getState().player?.progress['scholars-mate']?.done).toBe(true);
     expect(s.getState().run).toBeNull();
-    expect(s.getState().toast).toBe('Lekcja skończona');
+    expect(s.getState().toast).toBe('Lekcja skończona! +10 eksp');
+    expect(s.getState().player?.stats.lessons['scholars-mate']).toMatchObject({ count: 1 });
+    expect(s.getState().player?.stats.xp).toBe(10);
+  });
+  test('each run through a lesson is counted; a question right at the first attempt gives 2 more eksp, a wrong first answer none', async () => {
+    const s = make();
+    await s.getState().addPlayer({ name: 'Ola' });
+    const lesson = content.lessons.pl.find((l) => l.steps.some((st) => st.question?.kind === 'choice'))!;
+    const q = lesson.steps.find((st) => st.question?.kind === 'choice')!;
+    const right = (q.question as { answer: number }).answer;
+    const finish = async (first: number) => {
+      await s.getState().openLesson(lesson.id, q.id);
+      s.getState().report({ kind: 'answer', value: first });
+      if (first !== right) s.getState().report({ kind: 'answer', value: right });
+      await s.getState().openLesson(lesson.id, lesson.steps.at(-1)!.id);
+      await s.getState().next();
+    };
+    await finish(right);
+    expect(s.getState().player?.stats.lessons[lesson.id]?.runs.at(-1)).toMatchObject({ questions: 1, firstTry: 1 });
+    expect(s.getState().player?.stats.xp).toBe(12);
+    await finish(right === 0 ? 1 : 0);
+    expect(s.getState().player?.stats.lessons[lesson.id]).toMatchObject({ count: 2 });
+    expect(s.getState().player?.stats.lessons[lesson.id]?.runs.at(-1)).toMatchObject({ questions: 1, firstTry: 0 });
+    expect(s.getState().player?.stats.xp).toBe(22);
   });
   test('an unknown lesson id toasts lessonNotHere', async () => {
     const s = make();

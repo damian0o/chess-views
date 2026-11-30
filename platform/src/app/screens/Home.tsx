@@ -27,6 +27,12 @@ export function Home() {
     <>
       <TopBar title={player?.name ? `${t('home')} · ${player.name}` : t('home')} />
       <main className="mx-auto flex max-w-5xl flex-col gap-6 p-4">
+        {player && (
+          // The child's eksp, from every task and lesson run.
+          <p data-xp className="self-start rounded-full bg-accent px-4 py-2 text-xl font-black text-accent-ink shadow-card">
+            <span aria-hidden="true">⭐ </span>{t('xpTotal', { xp: player.stats.xp })}
+          </p>
+        )}
         {last && (
           <section aria-label={t('continue')} role="article" className="flex flex-col gap-3">
             <h2 className="text-2xl font-black">{t('continue')}</h2>

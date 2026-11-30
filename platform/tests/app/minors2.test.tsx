@@ -47,13 +47,13 @@ describe('switches show keyboard focus', () => {
 describe('library', () => {
   test('mini boards are hidden from assistive tech and tags are in Polish', async () => {
     const store = await withPlayer();
-    mount(<AppRoutes />, { store, path: '/room/endgames' });
+    mount(<AppRoutes />, { store, path: '/room/endgames?tab=positions' });
     await screen.findByRole('searchbox', { name: 'Szukaj' });
     expect(screen.queryAllByRole('gridcell')).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'studium' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'study' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'studium' }));
-    expect(screen.getAllByRole('article')).toHaveLength(4);   // three studies, and the room's lesson, which tags do not filter
+    expect(screen.getAllByRole('article')).toHaveLength(3);   // three studies
   });
 });
 

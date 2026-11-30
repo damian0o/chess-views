@@ -14,6 +14,7 @@ import { lookFromParams, openSession, sessionFromParams, stepTo, type Session } 
 import { parseInput } from '@core/analysis';
 import { START_FEN } from '@core/chess/rules';
 import { PLAIN, toggle, toggleHint } from '@core/look';
+import { recordRun, recordTry as addTry, tryXp, type Try } from '@core/stats';
 import { EMPTY_FLASH, finishRound, flashContent as buildFlashContent, type FlashContent, type FlashRound, type FlashState } from '@core/flash/index';
 
 /** The player last chosen on this device, so a reload keeps them signed in. */
@@ -62,6 +63,8 @@ export interface AppState {
   flashState(): FlashState;
   flashContent(): FlashContent;
   saveFlashRound(r: FlashRound): Promise<void>;
+  /** A finished try at a mate task (a library entry): saved with its eksp, which it returns. */
+  recordTry(entryId: string, t: Try): Promise<number>;
   exportPlayer(): Promise<Blob | null>;
   importPlayer(file: Blob): Promise<void>;
 }
@@ -93,6 +96,9 @@ export function createAppStore(deps: StoreDeps) {
   const minStep = deps.minStepMs ?? 300;
   let lastMove = -Infinity;
   /** True when a step change happened too recently (a double tap): the press is ignored. */
+  // The lesson run under way: when it started and, per question, whether the first answer was right. Memory only;
+  // it becomes a saved run when the lesson is finished.
+  let tally: { lesson: string; startedAt: number; firsts: Map<string, boolean> } | null = null;
   const tooSoon = () => { const t0 = now(); if (t0 - lastMove < minStep) return true; lastMove = t0; return false; };
 
   return createStore<AppState>()((set, get) => {
@@ -216,6 +222,7 @@ export function createAppStore(deps: StoreDeps) {
         const run = startLesson(lesson, player, stepId ?? resumeStepId(player, lesson));
         if (!run) { set({ run: null, round: null }); say('lessonNotHere'); return; }   // no step for this age
         const saved = { ...recordStep(player, run), lastLesson: lesson.id };
+        if (tally?.lesson !== lesson.id) tally = { lesson: lesson.id, startedAt: now(), firsts: new Map() };
         set({ run: run.withProfile(saved), round: null });
         await savePlayer(saved);
       },
@@ -234,7 +241,16 @@ export function createAppStore(deps: StoreDeps) {
         set({ round, run: startLesson(pseudo, player, round.steps[stepIndex - 1]!.id) });
       },
 
-      report(e) { const run = get().run; if (run) set({ run: run.report(e) }); },
+      report(e) {
+        const run = get().run;
+        if (!run) return;
+        const after = run.report(e);
+        // The first answer to each question counts: right at the first attempt, or not.
+        if (tally && tally.lesson === run.lesson.id && after.lastAnswer !== null && !tally.firsts.has(run.step.id)) {
+          tally.firsts.set(run.step.id, after.lastAnswer === 'right' && after.wrong.length === 0);
+        }
+        set({ run: after });
+      },
 
       async next() {
         const { run, player, round } = get();
@@ -242,8 +258,13 @@ export function createAppStore(deps: StoreDeps) {
         if (run.done) {
           set({ run: null, round: null });
           if (round) { say('roundFinished'); return; }
-          await savePlayer(finishLesson(player, run.lesson));
-          say('lessonFinished');
+          const done = finishLesson(player, run.lesson);
+          const firsts = tally?.lesson === run.lesson.id ? [...tally.firsts.values()] : [];
+          const r = { at: now(), ms: tally?.lesson === run.lesson.id ? Math.max(0, now() - tally.startedAt) : 0, questions: firsts.length, firstTry: firsts.filter(Boolean).length };
+          tally = null;
+          const stats = recordRun(player.stats, run.lesson.id, r);
+          await savePlayer({ ...done, stats });
+          set({ toast: t(player.locale, 'lessonFinishedXp', { xp: stats.xp - player.stats.xp }) });
           return;
         }
         const nextRun = run.next();
@@ -272,6 +293,12 @@ export function createAppStore(deps: StoreDeps) {
         return buildFlashContent(lessonsOf(p), get().libraryList(), done);
       },
       async saveFlashRound(r) { await get().updatePlayer({ flash: finishRound(get().flashState(), r) }); },
+      async recordTry(entryId, tr) {
+        const p = get().player;
+        if (!p) return 0;
+        await get().updatePlayer({ stats: addTry(p.stats, entryId, tr) });
+        return tryXp(tr);
+      },
       async exportPlayer() { const p = get().player; return p ? profiles.export(p.id) : null; },
       async importPlayer(file) {
         try { await profiles.import(file); set({ players: await profiles.list() }); say('imported'); }

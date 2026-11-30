@@ -32,7 +32,10 @@ import { boxGains, kingStepsToHelp, mateMoves, planOf, type BoxGain } from '@cor
 import { usePlanLine } from '../board/usePlan';
 import { useMateCounts } from '../board/useMateCounts';
 import { useTable } from '../board/useTable';
-import { heavyOf, tablesMateAfter } from '@core/tablebase';
+import { heavyOf, mateDistance, tablesMateAfter } from '@core/tablebase';
+import { randomMateStart } from '@core/tasks';
+import type { Try } from '@core/stats';
+import { taskHref } from '../rooms/PositionList';
 import type { DotGain } from '../board/layers/Picked';
 import { usePlay } from '../board/usePlay';
 import { PlayPanel } from '../board/PlayPanel';
@@ -74,6 +77,17 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   const [bubble, setBubble] = useState<Square | null>(null);
   const [preview, setPreview] = useState<{ from: Square; to?: Square } | null>(null);
   useEffect(() => { setBubble(null); setPreview(null); }, [fen, play.game]);
+  // A mate task: `task=<entry id>` in the address starts the game at once; any game from a king and queen (or rook)
+  // against a king, on a library board or a task, is a try that is saved when it ends.
+  const params = new URLSearchParams(search);
+  const taskParam = params.get('task');
+  params.delete('task');
+  const hereNoTask = addressOf(path, params.toString());
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const pendingStart = useRef(false);
+  useEffect(() => { if (taskParam) { setTaskId(taskParam); pendingStart.current = true; } }, [taskParam]);
+  const tryRef = useRef<{ key: string; start: string; firstAt: number | null; undos: number; len: number; done: boolean } | null>(null);
+  const [lastTry, setLastTry] = useState<{ xp: number; moves: number; ideal: number } | null>(null);
   const resetGuess = () => { setPick({}); setHint(null); setGuess(null); setRevealed(false); };
   // A new position starts a new guess.
   useEffect(() => { resetGuess(); }, [fen, engineOn, session?.look.moves]);
@@ -82,6 +96,39 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
   useEffect(() => { stopPlay(); }, [fen, stopPlay]);
   // A picked piece belongs to one position: take back, start again or end lets it go.
   useEffect(() => { setPick({}); }, [play.game]);
+  // The task's game starts once its board is on screen.
+  useEffect(() => {
+    if (!pendingStart.current || !session || !fen || sessionHref(session) !== hereNoTask) return;
+    pendingStart.current = false;
+    play.start(fen as Fen);
+  });
+  // Follow the game for its try: a fresh start, the first move (the clock), take-backs, and the end.
+  const taskKey = session?.entry?.id ?? taskId;
+  const recordTry = useApp((s) => s.recordTry);
+  useEffect(() => {
+    const g = play.game;
+    if (!g) { tryRef.current = null; return; }
+    const startFen = g.fens[0]!;
+    const cur = tryRef.current;
+    if (!cur || cur.start !== startFen || g.fens.length === 1) {
+      tryRef.current = taskKey && heavyOf(startFen) && mateDistance(startFen) !== null
+        ? { key: taskKey, start: startFen, firstAt: null, undos: 0, len: g.fens.length, done: false } : null;
+      if (g.fens.length === 1) setLastTry(null);
+      return;
+    }
+    if (g.fens.length < cur.len) cur.undos++;
+    if (cur.firstAt === null && g.fens.length > 1) cur.firstAt = Date.now();
+    cur.len = g.fens.length;
+    const end = playEnd(g);
+    if (end && !cur.done) {
+      cur.done = true;
+      const mine = g.fens.slice(0, -1).filter((f) => (f.split(' ')[1] ?? 'w') === g.me).length;
+      const ideal = mateDistance(startFen as Fen) ?? 0;
+      const t0: Try = { at: Date.now(), ms: Math.max(0, Date.now() - (cur.firstAt ?? Date.now())), moves: mine, ideal,
+        result: end.kind === 'mate' && end.winner === g.me ? 'mate' : end.kind === 'stalemate' ? 'stalemate' : 'draw', undos: cur.undos };
+      void recordTry(cur.key, t0).then((xp) => setLastTry({ xp, moves: mine, ideal }));
+    }
+  }, [play.game, taskKey, recordTry]);
   const HINT: Record<string, MessageKey> = { opponent: 'guessOpponent', empty: 'guessEmpty', illegal: 'guessIllegal', stuck: 'guessStuck' };
   const onGuessTap = (sq: Square) => {
     if (!fen || guess) return;
@@ -163,9 +210,15 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
 
   if (!session) return null;
   const entry = session.entry ? library.find((e) => e.id === session.entry!.id) : undefined;
+  const taskEntry = taskId ? library.find((e) => e.id === taskId) : undefined;
+  const taskFor = entry ?? taskEntry;
+  const startFen = play.game?.fens[0] as Fen | undefined;
+  const heavy = startFen ? heavyOf(startFen) : null;
+  const newRandom = taskFor && heavy ? () => navigate(taskHref(taskFor, randomMateStart(heavy))) : null;
   // Back to the room the board was opened from; a library board opened straight from a link goes to its own room.
-  const roomFrom = boardFrom?.match(/^\/room\/(\w+)$/)?.[1] ?? entry?.room;
-  const upFrom = roomFrom && roomFrom in ROOM_NAME ? { to: `/room/${roomFrom}`, label: t(ROOM_NAME[roomFrom as keyof typeof ROOM_NAME]) } : undefined;
+  const fromRoom = boardFrom?.match(/^\/room\/(\w+)(\?tab=\w+)?$/);
+  const roomFrom = fromRoom?.[1] ?? entry?.room ?? taskEntry?.room;
+  const upFrom = roomFrom && roomFrom in ROOM_NAME ? { to: `/room/${roomFrom}${fromRoom?.[1] === roomFrom ? fromRoom[2] ?? '' : ''}`, label: t(ROOM_NAME[roomFrom as keyof typeof ROOM_NAME]) } : undefined;
   const sessionView = sessionScene(session);
   const baseScene = play.game ? { ...sessionView, fen: fenOf(play.game), ply: 0, moves: [], data: analyse(fenOf(play.game), session.look) } : sessionView;
   const baseFen = baseScene.fen as Fen;
@@ -280,7 +333,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
 
   return (
     <>
-      <TopBar title={entry?.name ?? t('freeBoard')} up={upFrom}
+      <TopBar title={entry?.name ?? taskEntry?.name ?? t('freeBoard')} up={upFrom}
         extra={<>
           {entry && <EntryInfo name={entry.name} note={tx(entry.note)} isOpen={noteOpen} onOpenChange={setNoteOpen} />}
           <BoardMenu onCopy={() => void copy()} />
@@ -308,7 +361,15 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
                 <div data-game-end={gameEnd.tone} role="alert"
                   className={`pointer-events-auto flex w-[min(86%,26rem)] flex-col items-center gap-3 rounded-card border-4 border-white p-4 text-center shadow-card ${END_TONE[gameEnd.tone]}`}>
                   <p className="text-2xl font-black">{gameEnd.emoji} {gameEnd.text}</p>
-                  <Button onPress={play.restart}>{t('playAgain')}</Button>
+                  {lastTry && (
+                    <p data-try className="text-lg font-black">
+                      {lastTry.xp > 0 ? `${t('xpGained', { xp: lastTry.xp })} · ` : ''}{gameEnd.tone === 'won' ? t('tryMoves', { count: lastTry.moves, ideal: lastTry.ideal }) : t('tryMissed')}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onPress={play.restart}>{t('playAgain')}</Button>
+                    {newRandom && <Button tone="quiet" onPress={newRandom}>{t('taskRandom')}</Button>}
+                  </div>
                 </div>
               </div>
             )}

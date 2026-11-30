@@ -47,7 +47,8 @@ describe('Błysk set list', () => {
   test('Końcówki lists the four endgame sets', async () => {
     const store = await withPlayer();
     const { history } = mount(<AppRoutes />, { store, path: '/room/endgames' });
-    const sec = await screen.findByRole('region', { name: 'Błysk' });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Błysk' }));
+    const sec = await screen.findByRole('tabpanel', { name: 'Błysk' });
     expect(within(sec).getAllByRole('button')).toHaveLength(4);
     fireEvent.click(within(sec).getByRole('button', { name: 'Pionek i król na króla' }));
     await waitFor(() => expect(history.at(-1)).toBe('/flash/kpk-where'));

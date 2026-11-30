@@ -418,3 +418,27 @@ describe('the preview: the board after a move, nothing played', () => {
     expect(cell('d1').getAttribute('data-tap')).toBeNull();
   });
 });
+
+describe('mate tasks: a try is saved with its eksp', () => {
+  const MATE_IN_ONE = 'k7/8/1K6/8/8/8/7Q/8 w - - 0 1';
+  test('task=<entry> starts the game at once; a mate is saved with its eksp and told on the banner', async () => {
+    const m = await open({ fen: MATE_IN_ONE, box: '1', task: 'queen-mate' });
+    await screen.findByText('Twój ruch: dotknij bierki, potem pola.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Mat hetmanem/);
+    tap('h2', 'h8');
+    expect(await screen.findByText('+15 eksp · Mat w 1 ruchu (idealnie 1)')).toBeTruthy();
+    const st = m.store.getState().player!.stats;
+    expect(st.xp).toBe(15);
+    expect(st.tasks['queen-mate']).toEqual([expect.objectContaining({ result: 'mate', moves: 1, ideal: 1, undos: 0 })]);
+    // Losowa: a new random start of the same task.
+    fireEvent.click(screen.getByRole('button', { name: 'Losowa' }));
+    await waitFor(() => expect(m.history.at(-1)).toMatch(/[?&]task=queen-mate$|^\/board\?fen=/));
+  });
+  test('a game on a board that is not a task saves nothing', async () => {
+    const m = await open({ fen: MATE_IN_ONE, box: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zagraj z komputerem' }));
+    tap('h2', 'h8');
+    await screen.findByRole('alert');
+    expect(m.store.getState().player!.stats.xp).toBe(0);
+  });
+});

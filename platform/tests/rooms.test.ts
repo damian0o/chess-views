@@ -22,12 +22,12 @@ describe('rooms', () => {
   test('a lesson\'s room follows its kind', () => {
     expect([roomOfLesson(LESSONS[0]!), roomOfLesson(LESSONS[2]!), roomOfLesson(lesson('x', 'strategy', 'plan'))]).toEqual(['patterns', 'games', 'openings']);
   });
-  test('rooms come in order, empty ones left out; a game\'s board sits on its lesson, not as its own card', () => {
+  test('rooms come in order, empty ones left out; a lesson\'s board is listed in its room\'s positions too', () => {
     const rooms = buildRooms(LESSONS, LIBRARY);
     expect(rooms.map((r) => r.id)).toEqual(['patterns', 'games', 'endgames']);
     const games = rooms.find((r) => r.id === 'games')!;
     expect(games.lessons.map((l) => l.id)).toEqual(['legal', 'opera']);
-    expect(games.positions).toEqual([]);
+    expect(games.positions.map((p) => p.id)).toEqual(['legal-1750', 'opera-game']);
     expect(games.boardOf.get('legal' as LessonId)?.id).toBe('legal-1750');
     expect(rooms[0]!.positions.map((p) => p.id)).toEqual(['threat', 'fork']);
   });

@@ -17,12 +17,11 @@ export function familiesOfLesson(l: Lesson): Family[] {
 
 /** The rooms in order, empty ones left out. */
 export function buildRooms(lessons: Lesson[], library: LibraryEntry[]): RoomView[] {
-  const linked = new Set(lessons.map((l) => l.library).filter(Boolean));
   return ROOMS.map((id) => {
     const ls = lessons.filter((l) => roomOfLesson(l) === id);
     const boardOf = new Map<LessonId, LibraryEntry>();
     for (const l of ls) { const e = l.library ? library.find((x) => x.id === l.library) : undefined; if (e) boardOf.set(l.id, e); }
-    return { id, lessons: ls, positions: library.filter((e) => e.room === id && !linked.has(e.id)), boardOf };
+    return { id, lessons: ls, positions: library.filter((e) => e.room === id), boardOf };
   }).filter((r) => r.lessons.length || r.positions.length);
 }
 
@@ -45,7 +44,8 @@ export function familyView(rooms: RoomView[], room: Room, family: Family | null)
   const f = inFamily(family);
   const elsewhere: Elsewhere[] = rooms.filter((r) => r.id !== room).flatMap((r) => [
     ...r.lessons.filter((l) => f.lesson(l) || (r.boardOf.get(l.id) && f.position(r.boardOf.get(l.id)!))).map((l) => ({ room: r.id, kind: 'lesson' as const, id: l.id as string })),
-    ...r.positions.filter(f.position).map((e) => ({ room: r.id, kind: 'position' as const, id: e.id })),
+    // A lesson's own board is reached through that lesson: listed once.
+    ...r.positions.filter((e) => f.position(e) && ![...r.boardOf.values()].some((x) => x.id === e.id)).map((e) => ({ room: r.id, kind: 'position' as const, id: e.id })),
   ]);
   return { lessons: here.lessons.filter((l) => f.lesson(l) || (here.boardOf.get(l.id) && f.position(here.boardOf.get(l.id)!))), positions: here.positions.filter(f.position), elsewhere };
 }

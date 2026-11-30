@@ -29,9 +29,9 @@ describe('◀ goes back one level, named after where it goes', () => {
     mount(<AppRoutes />, { store, path: '/lesson/legal-mate' });
     expect((await up()).textContent).toMatch(/◀\s*Partie/);
   });
-  test('the free board opened from a room goes back to that room', async () => {
+  test('the free board opened from a room goes back to that room, on the same tab', async () => {
     const store = await withPlayer();
-    const { history } = mount(<AppRoutes />, { store, path: '/room/endgames' });
+    const { history } = mount(<AppRoutes />, { store, path: '/room/endgames?tab=positions' });
     fireEvent.click(within(await screen.findByRole('article', { name: /Luceny/ })).getByRole('button', { name: 'Otwórz' }));
     await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/lucena(\?|$)/));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Zamknij' }));   // its note pops up first
@@ -39,7 +39,7 @@ describe('◀ goes back one level, named after where it goes', () => {
     const b = await up();
     expect(b.textContent).toMatch(/◀\s*Końcówki/);
     fireEvent.click(b);
-    await waitFor(() => expect(history.at(-1)).toBe('/room/endgames'));
+    await waitFor(() => expect(history.at(-1)).toBe('/room/endgames?tab=positions'));
   });
   test('the free board opened from home goes back to Start', async () => {
     const store = await withPlayer();

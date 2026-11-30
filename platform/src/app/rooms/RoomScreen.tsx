@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'wouter';
+import { useLocation, useSearch } from 'wouter';
 import { buildRooms, familiesIn, familyView } from '@core/rooms';
 import { ROOMS, type Family, type Room } from '@core/types';
 import { useApp, useAppStore } from '../appStore';
@@ -14,16 +14,26 @@ import { ENDGAME_FLASH_SETS } from '../flash/shared';
 /** #/room/<id>: a room's lessons, then its positions; family chips filter both and list the family elsewhere. */
 export function RoomScreen({ id }: { id: string }) {
   const t = useT();
-  const [, navigate] = useLocation();
+  const [path, navigate] = useLocation();
+  const search = useSearch();
   const lessons = useApp((s) => s.lessonList)();
   const library = useApp((s) => s.libraryList)();
   const rooms = useMemo(() => buildRooms(lessons, library), [lessons, library]);
   const [family, setFamily] = useState<Family | null>(null);
   const store = useAppStore();
-  useEffect(() => { store.setState({ boardFrom: `/room/${id}`, noteShownFor: null }); }, [store, id]);   // a board opened from here comes back here
+  const tabParam = new URLSearchParams(search).get('tab');
+  // A board opened from here comes back here, to the same tab.
+  useEffect(() => { store.setState({ boardFrom: `/room/${id}${tabParam ? `?tab=${tabParam}` : ''}`, noteShownFor: null }); }, [store, id, tabParam]);
   const room = rooms.find((r) => r.id === id);
   if (!(ROOMS as readonly string[]).includes(id) || !room) return <><TopBar title={t('home')} /><main className="p-4"><p>{t('nothingFound')}</p></main></>;
   const view = familyView(rooms, id as Room, family);
+  // Tabs: the lessons, the positions and (in Końcówki) Błysk. The tab is in the address, so Back returns to it.
+  type Tab = 'lessons' | 'positions' | 'flash';
+  const tabs: Tab[] = [...(view.lessons.length ? ['lessons' as const] : []), ...(view.positions.length ? ['positions' as const] : []), ...(room.id === 'endgames' ? ['flash' as const] : [])];
+  const asked = tabParam as Tab | null;
+  const tab: Tab | undefined = asked && tabs.includes(asked) ? asked : tabs[0];
+  const TAB_LABEL: Record<Tab, 'roomLessons' | 'roomPositions' | 'flash'> = { lessons: 'roomLessons', positions: 'roomPositions', flash: 'flash' };
+  const pickTab = (x: Tab) => navigate(`${path}?tab=${x}`, { replace: true });
   const families = familiesIn(room);
   const familyNames = JSON.parse(t('familyNames')) as Record<string, string>;
   const nameOf = (r: Room, kind: 'lesson' | 'position', ref: string) => kind === 'lesson'
@@ -50,23 +60,33 @@ export function RoomScreen({ id }: { id: string }) {
             ))}
           </div>
         )}
-        {view.lessons.length > 0 && (
-          <section aria-label={t('roomLessons')} className="flex flex-col gap-3">
-            <h2 className="text-2xl font-black">{t('roomLessons')}</h2>
+        {tabs.length > 1 && (
+          <div role="tablist" aria-label={t('roomTabs')} className="flex gap-2 border-b-2 border-ink/15">
+            {tabs.map((x) => (
+              <button key={x} type="button" role="tab" id={`tab-${x}`} aria-selected={tab === x} aria-controls={`panel-${x}`} data-tab={x}
+                onClick={() => pickTab(x)}
+                onKeyDown={(e) => { const i = tabs.indexOf(x); const n = e.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : e.key === 'ArrowLeft' ? tabs[(i + tabs.length - 1) % tabs.length] : null; if (n) { e.preventDefault(); pickTab(n); document.getElementById(`tab-${n}`)?.focus(); } }}
+                tabIndex={tab === x ? 0 : -1}
+                className={`-mb-0.5 rounded-t-control border-b-4 px-4 py-2 text-lg font-black focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus)] ${tab === x ? 'border-accent text-ink' : 'border-transparent text-ink-soft'}`}>
+                {t(TAB_LABEL[x])}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === 'lessons' && view.lessons.length > 0 && (
+          <section id="panel-lessons" role="tabpanel" aria-labelledby="tab-lessons" aria-label={t('roomLessons')} className="flex flex-col gap-3">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {view.lessons.map((l, i) => <LessonCard key={l.id} lesson={l} index={i} board={room.boardOf.get(l.id)} />)}
+              {view.lessons.map((l, i) => <LessonCard key={l.id} lesson={l} index={i} />)}
             </div>
           </section>
         )}
-        {view.positions.length > 0 && (
-          <section aria-label={t('roomPositions')} className="flex flex-col gap-3">
-            <h2 className="text-2xl font-black">{t('roomPositions')}</h2>
+        {tab === 'positions' && view.positions.length > 0 && (
+          <section id="panel-positions" role="tabpanel" aria-labelledby="tab-positions" aria-label={t('roomPositions')} className="flex flex-col gap-3">
             <PositionList key={family ?? ''} entries={view.positions} />
           </section>
         )}
-        {room.id === 'endgames' && (
-          <section aria-label={t('flash')} className="flex flex-col gap-3">
-            <h2 className="text-2xl font-black">{t('flash')}</h2>
+        {tab === 'flash' && room.id === 'endgames' && (
+          <section id="panel-flash" role="tabpanel" aria-labelledby="tab-flash" aria-label={t('flash')} className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-2">
               {ENDGAME_FLASH_SETS.map((id) => <Button key={id} tone="quiet" onPress={() => navigate(`/flash/${id}`)}>{t(`flashSet_${id}`)}</Button>)}
             </div>

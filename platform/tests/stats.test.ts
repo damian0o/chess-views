@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { EMPTY_STATS, KEEP, bestTime, lessonLevel, recordRun, recordTry, taskLevel, tryXp, type Run, type Try } from '../src/core/stats';
 import { randomMateStart } from '../src/core/tasks';
 import { mateDistance } from '../src/core/tablebase';
-import { loadGame } from '../src/core/chess/rules';
+import { isJudgeable, loadGame } from '../src/core/chess/rules';
 
 const mate = (moves: number, ideal: number, extra: Partial<Try> = {}): Try => ({ at: 0, ms: 60000, moves, ideal, result: 'mate', undos: 0, ...extra });
 const miss: Try = { at: 0, ms: 30000, moves: 12, ideal: 7, result: 'stalemate', undos: 0 };
@@ -58,6 +58,7 @@ describe('a random mate start', () => {
       expect(mateDistance(fen)).toBeGreaterThanOrEqual(5);
       const g = loadGame({ kind: 'fen', fen });
       expect(g.status()).toBe('play');
+      expect(isJudgeable(fen)).toBe(true);
       expect(g.legalMoves(fen).length).toBeGreaterThan(0);
       expect(fen.split(' ')[0]!.replace(/[^a-zA-Z]/g, '').split('').sort().join('')).toBe(['K', 'k', piece.toUpperCase()].sort().join(''));
     }

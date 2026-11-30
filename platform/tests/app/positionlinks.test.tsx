@@ -85,14 +85,14 @@ describe('/position/<id>: a library board with its name and note', () => {
   });
   test('the cards in Wzory open /position links', async () => {
     const store = await withPlayer();
-    const { history } = mount(<AppRoutes />, { store, path: '/room/patterns' });
+    const { history } = mount(<AppRoutes />, { store, path: '/room/patterns?tab=positions' });
     const card = await screen.findByRole('article', { name: 'Groźba mata szkolnego' });
     fireEvent.click(within(card).getByRole('button', { name: 'Otwórz' }));
     await waitFor(() => expect(history.at(-1)).toBe('/position/scholars-mate-threat?strategy=territory'));
   });
   test('opened from the list a second time, the note pops up again', async () => {
     const store = await withPlayer();
-    mount(<AppRoutes />, { store, path: '/room/patterns' });
+    mount(<AppRoutes />, { store, path: '/room/patterns?tab=positions' });
     const open = async () => fireEvent.click(within(await screen.findByRole('article', { name: 'Groźba mata szkolnego' })).getByRole('button', { name: 'Otwórz' }));
     await open();
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Zamknij' }));
