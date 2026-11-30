@@ -69,7 +69,13 @@ export function PositionList({ entries }: { entries: LibraryEntry[] }) {
           return (
             <article key={e.id} aria-label={e.name} className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
               <h3 className="text-lg font-black">{e.name}</h3>
-              {!('error' in s) && <div aria-hidden="true" inert className="pointer-events-none mx-auto w-40"><Board scene={sessionScene(s, PLAIN)} edges={false} /></div>}
+              {!('error' in s) && (heavy && href
+                // A mate task: the little board opens the position just to look at it (the buttons play).
+                ? <button type="button" data-look-board aria-label={t('lookAtBoard', { name: e.name })} onClick={() => navigate(href)}
+                    className="mx-auto w-40 rounded-card focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+                    <div aria-hidden="true" inert className="pointer-events-none"><Board scene={sessionScene(s, PLAIN)} edges={false} /></div>
+                  </button>
+                : <div aria-hidden="true" inert className="pointer-events-none mx-auto w-40"><Board scene={sessionScene(s, PLAIN)} edges={false} /></div>)}
               <p className="text-sm text-ink-soft">{tx(e.note)}</p>
               {(level !== null || best !== null) && (
                 <p data-task-level className="font-bold">
@@ -83,7 +89,6 @@ export function PositionList({ entries }: { entries: LibraryEntry[] }) {
                 <div className="mt-auto flex flex-wrap gap-2">
                   <Button onPress={() => navigate(taskHref(e))}>{t('taskFixed')}</Button>
                   <Button onPress={() => navigate(taskHref(e, randomMateStart(heavy)))}>{t('taskRandom')}</Button>
-                  <Button tone="quiet" isDisabled={!href} onPress={() => href && navigate(href)}>{t('open')}</Button>
                 </div>
               ) : <div className="mt-auto"><Button isDisabled={!href} onPress={() => href && navigate(href)}>{t('open')}</Button></div>}
             </article>

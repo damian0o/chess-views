@@ -96,7 +96,7 @@ describe('a room', () => {
 });
 
 describe('tasks, levels and eksp on the cards', () => {
-  test('a mate position has Zadana and Losowa; its level and best time show once there are tries; home shows the eksp', async () => {
+  test('a mate position has Zagraj and Losowa, its little board opens it to look at; its level and best time show once there are tries; home shows the eksp', async () => {
     const store = await withPlayer();
     const at = Date.now();
     const mate = { at, ms: 83000, moves: 10, ideal: 9, result: 'mate' as const, undos: 0 };
@@ -106,8 +106,14 @@ describe('tasks, levels and eksp on the cards', () => {
     expect(within(q).getByText('⭐⭐⭐ Mistrz')).toBeTruthy();
     expect(within(q).getByText(/Najszybciej: 1:23/)).toBeTruthy();
     expect(within(card('Most Luceny')).queryByRole('button', { name: 'Losowa' })).toBeNull();
-    fireEvent.click(within(q).getByRole('button', { name: 'Zadana' }));
-    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/queen-mate\?.*task=queen-mate/));
+    expect(within(q).queryByRole('button', { name: 'Otwórz' })).toBeNull();
+    fireEvent.click(within(q).getByRole('button', { name: 'Popatrz na planszę: Mat hetmanem' }));
+    await waitFor(() => expect(history.at(-1)).toMatch(/^\/position\/queen-mate(\?(?!.*task=)|$)/));
+    history.length = 0;
+    cleanup();
+    mount(<AppRoutes />, { store, path: '/room/endgames?tab=positions' });
+    fireEvent.click(within(await screen.findByRole('article', { name: 'Mat hetmanem' })).getByRole('button', { name: 'Zagraj' }));
+    await waitFor(() => expect(screen.getByText('Twój ruch: dotknij bierki, potem pola.')).toBeTruthy());
     cleanup();
     mount(<AppRoutes />, { store, path: '/home' });
     expect((await screen.findByText(/45 eksp/)).textContent).toBe('⭐ 45 eksp');
