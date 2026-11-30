@@ -45,6 +45,11 @@ describe('the box walls', () => {
     expect(b.cells).toHaveLength(26);
     expect([...b.escape].sort()).toEqual(['a3', 'a7', 'b3', 'b6', 'c3', 'c5']);
   });
+  test('a hole in a line along the edge opens a pocket, not an escape route', () => {
+    const b = box('8/8/8/4k3/8/8/8/3QK3 w - - 0 1')!;
+    expect(b.escape).toEqual([]);
+    expect([...b.gap].sort()).toEqual(['g1', 'h1']);
+  });
   test('a line blocked by its own king carries the hole past it', () => {
     const b = box(QR)!;
     const rook = b.lines.find((l) => l.from === 'h3' && l.to === 'e3')!;

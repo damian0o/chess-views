@@ -155,6 +155,13 @@ describe('the box under the board', () => {
     expect([...document.querySelectorAll('[data-no-mans-land]')].map((r) => r.getAttribute('data-no-mans-land')).sort()).toEqual(['d4', 'e4', 'f4']);
     expect(document.querySelectorAll('[data-hanging]')).toHaveLength(0);
   });
+  test('a hole along the edge: a thin dashed frame with no wash, so the yellow box shows through', async () => {
+    await open({ fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', box: '1' });
+    expect(document.querySelectorAll('[data-escape]')).toHaveLength(0);
+    const gaps = [...document.querySelectorAll('[data-gap]')];
+    expect(gaps.map((r) => r.getAttribute('data-gap')).sort()).toEqual(['g1', 'h1']);
+    for (const r of gaps) expect(r.getAttribute('fill')).toBe('none');
+  });
   test('a piece the lone king can take gets a red ring', async () => {
     await open({ fen: '8/8/8/4k3/4Q3/8/8/4K3 b - - 0 1', box: '1' });
     expect(document.querySelector('[data-hanging="e4"]')).not.toBeNull();

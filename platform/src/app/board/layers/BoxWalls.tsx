@@ -51,7 +51,13 @@ export function BoxWalls({ box, xy, guard: showGuard = true, push, arrow = false
         // An open square the king can run to: a light red wash and a dashed frame, nothing that reads as a barrier.
         const r = sqRect(sq);
         return <rect key={`e${sq}`} data-escape={sq} x={r.x + 0.08} y={r.y + 0.08} width={0.84} height={0.84} rx={0.12}
-          fill="rgba(239,68,68,0.3)" stroke={HOLE} strokeWidth={0.07} strokeDasharray="0.16 0.1" />;
+          fill="rgba(239,68,68,0.16)" stroke={HOLE} strokeWidth={0.07} strokeDasharray="0.16 0.1" />;
+      })}
+      {box.gap.map((sq) => {
+        // A pocket on the holed line itself (along the edge): only a thin dashed frame, the yellow box shows through.
+        const r = sqRect(sq);
+        return <rect key={`g${sq}`} data-gap={sq} x={r.x + 0.12} y={r.y + 0.12} width={0.76} height={0.76} rx={0.12}
+          fill="none" stroke={HOLE} strokeWidth={0.05} strokeDasharray="0.12 0.1" strokeOpacity={0.7} />;
       })}
       {guard && (
         <g data-guard={box.guard!.king}>

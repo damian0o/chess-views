@@ -7,8 +7,11 @@ import { BISHOP_DIRS, KING_OFFSETS, ROOK_DIRS, emptyGrid, onBoard } from './inte
 export type BoxLine = { from: Square; to: Square; /** `to` holds a piece (else the line runs to the edge). */ blocked: boolean; hole?: { to: Square } };
 export type KingBox = {
   king: Square; color: Color; cells: Square[];
-  /** Box squares the king reaches only through holes: lines blocked by their own side's pieces. */
+  /** Box squares the king reaches only through holes (lines blocked by their own side's pieces) and that lead past the line. */
   escape: Square[];
+  /** Box squares the king reaches only through a hole in a line along the board's edge: a gap in the wall with nothing
+   * behind it, a pocket, not a way out. */
+  gap: Square[];
   lines: BoxLine[];
   /** The attacking king and the squares around it: a wall too. */
   guard: { king: Square; cells: Square[] } | null;
@@ -86,6 +89,7 @@ export function kingBox(board: Board): KingBox | null {
   const escapes = new Set<string>(escape);
 
   const lines: BoxLine[] = [];
+  const edgeHoles = new Set<string>();
   const touches = (r: number, c: number) => out.some((sq) => near(rc(sq), [r, c]));
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const p = lifted[r]![c];
@@ -112,6 +116,11 @@ export function kingBox(board: Board): KingBox | null {
         }
         if (end && opens) hole = { to: squareName(end[0], end[1]) };
       }
+      // A hole running along the board's edge (a rank or file line on the rim) has nothing behind it.
+      if (hole && ((dr === 0 && (r === 0 || r === 7)) || (dc === 0 && (c === 0 || c === 7)))) {
+        let hr = last[0] + dr, hc = last[1] + dc;
+        while (onBoard(hr, hc)) { edgeHoles.add(squareName(hr, hc)); hr += dr; hc += dc; }
+      }
       if (border || hole) lines.push({ from: squareName(r, c), to: squareName(last[0], last[1]), blocked: !!blocker, ...(hole ? { hole } : {}) });
     }
   }
@@ -134,5 +143,6 @@ export function kingBox(board: Board): KingBox | null {
     const sq = squareName(r, c);
     if (!escapes.has(sq) && !out.includes(sq) && touches(r, c)) wallSquares.push(sq);
   }
-  return { king: king.square, color, cells: out, escape, lines, guard, noMansLand, hanging, wall: wallSquares };
+  // Through a hole in the middle of the board the king gets past the line; a hole along the edge only opens a pocket.
+  return { king: king.square, color, cells: out, escape: escape.filter((sq) => !edgeHoles.has(sq)), gap: escape.filter((sq) => edgeHoles.has(sq)), lines, guard, noMansLand, hanging, wall: wallSquares };
 }
