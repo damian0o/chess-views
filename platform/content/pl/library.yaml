@@ -81,6 +81,11 @@ bishop-pin:
   name: Goniec wiąże skoczka
   note: "Czarny goniec na g4 wiąże skoczka z hetmanem. Zasięg pokazuje otwartą
     kłódkę: skoczek może się ruszyć, ale kosztowałoby to hetmana."
+trapped-queen-b2:
+  name: Pułapka na hetmana
+  note: "Czarny hetman wyszedł za wcześnie i zabrał pionka na b2. Znajdź ruch
+    białych, po którym nie ma już bezpiecznego pola, potem naciśnij ▶, żeby
+    sprawdzić. Cofnij też do 5.a3: po co białym był ten mały ruch pionkiem?"
 knight-corner:
   name: Skoczek w rogu
   note: "Włącz liczenie skoków. Ile skoków z rogu do drugiego rogu? Które pola są

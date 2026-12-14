@@ -178,6 +178,21 @@
     kind: fen
     fen: r2qkbnr/ppp2ppp/2np4/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 1
   scene: board+reach
+- id: trapped-queen-b2
+  room: patterns
+  tags:
+    - problem
+    - opening
+    - tactic
+    - knight
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "White to play and trap the queen"]
+
+      1. d4 d5 2. Nc3 Nf6 3. Bf4 c6 4. e3 Qb6 5. a3 Qxb2 6. Na4 Qxa1 7. Qxa1
+    ply: 10
+  scene: board+reach
 - id: knight-corner
   room: endgames
   tags:

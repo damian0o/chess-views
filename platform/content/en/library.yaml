@@ -80,6 +80,11 @@ bishop-pin:
   name: Bishop pins the knight
   note: "Black's bishop on g4 pins the knight to the queen. Reach shows the open
     padlock: the knight may move, but it would cost the queen."
+trapped-queen-b2:
+  name: The queen trap
+  note: "Black's queen came out too early and took the pawn on b2. Find the white
+    move that leaves her no safe square, then press ▶ to check. Step back to 5.a3
+    too: what was that little pawn move for?"
 knight-corner:
   name: Knight in the corner
   note: Turn on hop counts. How many hops from the corner to the other corner?
