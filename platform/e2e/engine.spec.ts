@@ -4,7 +4,7 @@ import { addPlayer } from './helpers';
 const SCHOLAR = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3';
 const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
 
-test('the real Stockfish evaluates the Scholar threat and grades a guess', async ({ page }) => {
+test('the real Stockfish evaluates the Scholar threat and grades a guess', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(120_000);
   await addPlayer(page, 'Ola');
   await page.goto(`./#/board?${q({ fen: SCHOLAR, view: 'engine' })}`);

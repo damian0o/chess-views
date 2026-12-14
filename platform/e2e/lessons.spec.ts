@@ -1,22 +1,31 @@
 import { expect, test } from '@playwright/test';
 import { addPlayer, answerStep, nextButton, openBoard, pressNext, walkLesson } from './helpers';
 
-const LESSONS = ['scholars-mate', 'eyes-on-f7', 'opera-game-lesson', 'legal-mate', 'reti-tartakower', 'lasker-thomas', 'queen-mate-lesson'];
+// The tests of this file run side by side: the walks are the longest in the suite.
+test.describe.configure({ mode: 'parallel' });
 
-test('every lesson can be walked to the end and shows as finished', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'the long walks run on the phone; the laptop checks layout and themes');
-  test.setTimeout(600_000);
-  await addPlayer(page, 'Ola');
-  for (const id of LESSONS) await walkLesson(page, id);
-  // Lessons live in their rooms now: two pattern lessons and four game lessons, all finished.
-  await page.goto('./#/room/patterns');
-  await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(2);
-  await page.goto('./#/room/games');
-  await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(4);
-  // The queen mate lesson in Końcówki shows as finished too.
-  await page.goto('./#/room/endgames');
-  await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(1);
-});
+const LESSONS = [
+  { id: 'scholars-mate', room: 'patterns' },
+  { id: 'eyes-on-f7', room: 'patterns' },
+  { id: 'opera-game-lesson', room: 'games' },
+  { id: 'legal-mate', room: 'games' },
+  { id: 'reti-tartakower', room: 'games' },
+  { id: 'lasker-thomas', room: 'games' },
+  { id: 'queen-mate-lesson', room: 'endgames' },
+];
+/** The shortest lesson: the one walked before every publish. */
+const SMOKE_LESSON = 'queen-mate-lesson';
+
+for (const { id, room } of LESSONS) {
+  test(`${id} can be walked to the end and shows as finished`, { tag: id === SMOKE_LESSON ? '@smoke' : [] }, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'the long walks run on the phone; the laptop checks layout and themes');
+    test.setTimeout(240_000);
+    await addPlayer(page, 'Ola');
+    await walkLesson(page, id);
+    await page.goto(`./#/room/${room}`);
+    await expect(page.getByRole('img', { name: 'Ukończone' })).toHaveCount(1);
+  });
+}
 
 // Review Focus 4
 test('a reload mid-lesson reopens the same step with the question asked again', async ({ page }) => {
@@ -30,7 +39,7 @@ test('a reload mid-lesson reopens the same step with the question asked again', 
   await expect(nextButton(page)).toBeDisabled();
 });
 
-test('a find-the-move step is judged by the real engine: a6 allows mate, Qe7 also stops it', async ({ page }) => {
+test('a find-the-move step is judged by the real engine: a6 allows mate, Qe7 also stops it', { tag: '@smoke' }, async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.goto('./#/lesson/scholars-mate/s13-territory');
   await openBoard(page);

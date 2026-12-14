@@ -28,9 +28,11 @@ npm run dev        # content + Vite dev server
 npm run build      # content + production build into dist/app
 npx tsx scripts/assemble-site.ts   # site/: the app at /, the proof of concept under /poc/
 npm run e2e        # Playwright on the assembled site (phone 390×844 and laptop 1280×800)
+npm run smoke      # only the browser tests tagged @smoke: what must work before publishing
 ```
 
-Publishing (`.github/workflows/pages.yml`) builds, checks and deploys `site/` to GitHub Pages; the
+Publishing (`.github/workflows/pages.yml`) builds, checks and deploys `site/` to GitHub Pages after the
+unit tests and the `@smoke` browser tests; `full-tests.yml` runs every browser test beside it. The
 repository's Pages source must be "GitHub Actions". Old proof-of-concept links that the app cannot
 open yet are forwarded to the same address under `/poc/`; old lesson links open the same step.
 

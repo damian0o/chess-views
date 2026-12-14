@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addPlayer } from './helpers';
 
-test('open a room from home, search its positions and open one in the free board', async ({ page }) => {
+test('open a room from home, search its positions and open one in the free board', { tag: '@smoke' }, async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.getByRole('article', { name: 'Końcówki' }).getByRole('button', { name: 'Otwórz' }).click();
   await expect(page).toHaveURL(/#\/room\/endgames$/);

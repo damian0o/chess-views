@@ -36,7 +36,8 @@ jobs:
       - run: npm run build
       - run: npx tsx scripts/assemble-site.ts
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      # A few browser tests of what must work; full-tests.yml runs them all beside this, without holding the site back.
+      - run: npm run smoke
       - uses: actions/upload-pages-artifact@v3
         with:
           path: platform/site

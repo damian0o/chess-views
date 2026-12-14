@@ -1,0 +1,34 @@
+name: full-tests
+
+# Every browser test, beside the publishing in pages.yml, which runs only the ones tagged @smoke.
+# A failure here does not stop the site: GitHub reports it, and the next push fixes it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-tests
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsx scripts/assemble-site.ts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { addPlayer } from './helpers';
 
 // The user's report: the queen mate could not be played, and no view showed the box.
-test('the queen mate opens on its box and can be played against the computer', async ({ page }) => {
+test('the queen mate opens on its box and can be played against the computer', { tag: '@smoke' }, async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.goto('./#/position/queen-mate');
   const note = page.getByRole('dialog');

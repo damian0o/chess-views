@@ -13,7 +13,8 @@ async function openFlash(page: Page) {
   await expect(page).toHaveURL(/#\/flash$/);
 }
 
-test('a phone plays Król sam: the flash fits the screen, the answer is a tap', async ({ page }) => {
+test('a phone plays Król sam: the flash fits the screen, the answer is a tap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone size is the point');
   test.setTimeout(180_000);
   await addPlayer(page, 'Ola');
   await openFlash(page);
@@ -48,7 +49,7 @@ test('a phone plays Król sam: the flash fits the screen, the answer is a tap', 
   expect(seconds).toBeLessThan(2);
 });
 
-test('Wygrana czy remis?: both buttons are in view on a 390×844 phone', async ({ page }, info) => {
+test('Wygrana czy remis?: both buttons are in view on a 390×844 phone', { tag: '@smoke' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone size is the point');
   await addPlayer(page, 'Ola');
   await page.goto('./#/flash/win-or-draw');

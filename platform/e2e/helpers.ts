@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
 export async function addPlayer(page: Page, name: string, age: '8–12' | '12–16' | 'Dorosły' = '8–12') {
@@ -69,6 +70,14 @@ export async function walkLesson(page: Page, id: string) {
     if (finishing) { await pressFinish(page, /#\/room\/[a-z]+$/); break; }
     await pressNext(page);
   }
+}
+
+/** Finish a lesson from its last step, for tests that only need it finished (lessons.spec.ts walks them whole). */
+export async function finishLesson(page: Page, id: string) {
+  const lessons = JSON.parse(readFileSync('dist/content/pl/lessons.json', 'utf8')) as { id: string; steps: { id: string }[] }[];
+  await page.goto(`./#/lesson/${id}/${lessons.find((l) => l.id === id)!.steps.at(-1)!.id}`);
+  await answerStep(page);
+  await pressFinish(page, /#\/room\/[a-z]+$/);
 }
 
 /** Press Next once the double-tap window (300 ms after a step change) has passed, and expect the step to move. */

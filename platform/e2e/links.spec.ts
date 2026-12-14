@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { addPlayer, openPicker, pressNext, walkLesson } from './helpers';
+import { addPlayer, finishLesson, openPicker, pressNext } from './helpers';
 
 // Review Focus 3
-test('an old lesson link opens the same step after picking a player', async ({ page }) => {
+test('an old lesson link opens the same step after picking a player', { tag: '@smoke' }, async ({ page }) => {
   await addPlayer(page, 'Ola');
   await page.goto('./#lesson=scholars-mate&step=7');
   await expect(page).toHaveURL(/#\/lesson\/scholars-mate\/s07-/);
@@ -26,11 +26,11 @@ test('an old Recognise link still goes to the POC', async ({ page }) => {
   await page.goto('./#lesson=recognise&seed=5&step=1');
   await expect(page).toHaveURL(/\/poc\/#lesson=recognise/);
 });
-test('the POC works by itself under /poc/', async ({ page }) => {
+test('the POC works by itself under /poc/', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('./poc/');
   await expect(page.locator('.board .sq')).toHaveCount(64);
 });
-test('a link before any player shows Kto gra? first, then the asked-for lesson', async ({ page }) => {
+test('a link before any player shows Kto gra? first, then the asked-for lesson', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('./#/lesson/legal-mate');
   await expect(page.getByRole('heading', { name: 'Kto gra?' })).toBeVisible();
   await page.getByRole('button', { name: 'Dodaj gracza' }).click();
@@ -42,7 +42,7 @@ test('a link before any player shows Kto gra? first, then the asked-for lesson',
 // Review C1: two ways that used to blank the page
 test('Od nowa while the lesson is still in memory opens its first step', async ({ page }) => {
   await addPlayer(page, 'Ola');
-  await walkLesson(page, 'legal-mate');
+  await finishLesson(page, 'legal-mate');
   await page.goto('./#/room/games');
   const card = page.getByRole('article', { name: /Mat Legala/ });
   await card.getByRole('button', { name: 'Od nowa' }).click();

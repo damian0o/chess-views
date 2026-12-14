@@ -63,7 +63,7 @@ test.describe('a lesson on a phone', () => {
     await openBoard(page);
     expect(await page.locator('[data-sheet-body] > div').first().evaluate((el) => el.scrollTop)).toBe(0);
   });
-  test('a find-the-move task is played on the sheet and the sheet stays up', async ({ page }) => {
+  test('a find-the-move task is played on the sheet and the sheet stays up', { tag: '@smoke' }, async ({ page }) => {
     await addPlayer(page, 'Ola');
     await page.goto('./#/lesson/scholars-mate/s13-territory');
     await openBoard(page);
@@ -74,7 +74,7 @@ test.describe('a lesson on a phone', () => {
   });
 });
 
-test('on a laptop the lesson keeps its two columns and has no sheet', async ({ page, isMobile }) => {
+test('on a laptop the lesson keeps its two columns and has no sheet', { tag: '@smoke' }, async ({ page, isMobile }) => {
   test.skip(isMobile, 'laptop only');
   await addPlayer(page, 'Ola');
   await page.goto('./#/lesson/lasker-thomas/s07-board');
