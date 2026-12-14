@@ -44,6 +44,8 @@ export async function answerStep(page: Page) {
       // A find-the-move step: the board takes taps. Tap through the squares until a move is played, then wait for the verdict.
       const cells = page.getByRole('gridcell');
       for (let i = 0; i < 64 && !(await verdict.isVisible()); i++) await cells.nth(i).click();
+      // Down the board found no move: some positions only have moves up it.
+      for (let i = 63; i >= 0 && !(await verdict.isVisible()); i--) await cells.nth(i).click();
       await expect.poll(async () => (await next.isEnabled()) || (await showAnswer.isVisible()), { timeout: 30_000 }).toBe(true);
       continue;
     }

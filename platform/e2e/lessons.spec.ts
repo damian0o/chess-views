@@ -12,6 +12,7 @@ const LESSONS = [
   { id: 'reti-tartakower', room: 'games' },
   { id: 'lasker-thomas', room: 'games' },
   { id: 'queen-mate-lesson', room: 'endgames' },
+  { id: 'london-lesson', room: 'openings' },
 ];
 /** The shortest lesson: the one walked before every publish. */
 const SMOKE_LESSON = 'queen-mate-lesson';
