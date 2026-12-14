@@ -181,6 +181,7 @@
 - id: trapped-queen-b2
   room: patterns
   tags:
+    - queen trap
     - problem
     - opening
     - tactic
@@ -196,6 +197,7 @@
 - id: trapped-queen-sicilian
   room: patterns
   tags:
+    - queen trap
     - problem
     - opening
     - tactic
@@ -208,6 +210,100 @@
       1. d4 e6 2. e4 c5 3. Nf3 cxd4 4. Nxd4 Qa5+ 5. Bd2 Qb6 6. c3 Qxb2 7. Nb3 Nc6 8. Bc1 Qxa1 9. Nxa1
     ply: 12
   scene: board+reach
+- id: queen-pin-scandinavian
+  room: patterns
+  tags:
+    - queen trap
+    - problem
+    - opening
+    - tactic
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "White to play and win the queen"]
+
+      1. e4 d5 2. exd5 Qxd5 3. Nc3 Qc6 4. Bb5 Bd7 5. Bxc6 Nxc6
+    ply: 6
+  scene: board+roads
+- id: queen-shut-at-home
+  room: patterns
+  tags:
+    - queen trap
+    - problem
+    - opening
+    - tactic
+    - knight
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "White to play and shut the queen in"]
+
+      1. e4 g6 2. d4 Bg7 3. Nf3 d6 4. Bc4 Nd7 5. Bxf7+ Kxf7 6. Ng5+ Ke8 7. Ne6 Ngf6 8. Nxd8 Kxd8
+    ply: 8
+  scene: board+reach
+- id: petrov-discovered-check
+  room: patterns
+  tags:
+    - queen trap
+    - problem
+    - opening
+    - tactic
+    - knight
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "White to play and win the queen"]
+
+      1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nxe4 4. Qe2 Nf6 5. Nc6+ Be7 6. Nxd8 Kxd8
+    ply: 8
+  scene: board+roads
+- id: early-queen-chased
+  room: patterns
+  tags:
+    - queen trap
+    - problem
+    - opening
+    - tactic
+    - knight
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "Black to play and chase the queen"]
+
+      1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qf3 Nf6 5. Qb3 Nd4 6. Bxf7+ Ke7 7. Qc4 b5 8. Qd3 Kxf7
+    ply: 9
+  scene: board+reach
+- id: englund-trap
+  room: patterns
+  tags:
+    - queen trap
+    - problem
+    - opening
+    - tactic
+    - mate
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "Black to play and win"]
+
+      1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2 6. Bc3 Bb4 7. Qd2 Bxc3 8. Qxc3 Qc1#
+    ply: 11
+  scene: board+roads
+- id: elephant-trap
+  room: patterns
+  tags:
+    - queen trap
+    - problem
+    - opening
+    - tactic
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "Black to play and win a piece"]
+
+      1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5 Nxd5 7. Bxd8 Bb4+ 8. Qd2 Bxd2+ 9. Kxd2 Kxd8
+    ply: 11
+  scene: board+roads
 - id: knight-corner
   room: endgames
   tags:

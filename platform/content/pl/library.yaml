@@ -92,6 +92,39 @@ trapped-queen-sicilian:
     Najpierw znajdź ruch, który odcina mu drogę do domu, a potem ruch, który go
     atakuje. Naciśnij ▶, żeby sprawdzić. Co jest tu takie samo jak w pierwszej
     pułapce, a co inne?"
+queen-pin-scandinavian:
+  name: "Hetman na jednej linii z królem"
+  note: "Obrona skandynawska. Skoczek zaatakował hetmana, a hetman uciekł na
+    c6. Spójrz, kto stoi za nim na tej samej przekątnej. Znajdź ruch białych,
+    potem naciśnij ▶, żeby sprawdzić. Dlaczego hetman nie może po prostu
+    zbić?"
+queen-shut-at-home:
+  name: "Hetman zamknięty w domu"
+  note: "Czarny hetman nie zrobił jeszcze ani jednego ruchu. Ile ma pól?
+    Zasięg to pokazuje. Białe oddadzą figurę, żeby skoczek doszedł tam, gdzie
+    trzeba. Znajdź pierwszy ruch, potem naciskaj ▶ i przed każdym ruchem
+    białych zgadnij następny."
+petrov-discovered-check:
+  name: "Szach z odsłony w obronie rosyjskiej"
+  note: "Biały hetman i czarny król stoją na tej samej linii, a między nimi
+    jest tylko biały skoczek. Dokąd ma skoczyć, żeby zabrać jak najwięcej?
+    Znajdź ruch białych, potem naciśnij ▶, żeby sprawdzić."
+early-queen-chased:
+  name: "Hetman, który wyszedł za wcześnie"
+  note: "Białe próbowały mata szkolnego. Hetman ruszył się już trzy razy i
+    dalej celuje w f7. Ruch czarnych: znajdź skok, który go zaatakuje, potem
+    naciśnij ▶, żeby sprawdzić. Które białe figury jeszcze nie wyszły z domu?"
+englund-trap:
+  name: "Gambit Englunda: hetman na b2 wygrywa"
+  note: "Tu czarny hetman też zabrał pionka na b2, a białe zaatakowały go
+    gońcem. Tym razem to czarne mają świetny ruch. Znajdź go, potem naciskaj ▶
+    aż do końca. Porównaj z pułapkami na hetmana: co jest tu inne?"
+elephant-trap:
+  name: "Pułapka słonia"
+  note: "Gambit hetmański. Skoczek na f6 zasłania hetmana przed gońcem, więc
+    białe pomyślały, że pionka na d5 można zabrać za darmo. Ruch czarnych: czy
+    skoczek naprawdę nie może się ruszyć? Znajdź ruch, potem naciskaj ▶ i
+    policz figury na końcu."
 knight-corner:
   name: Skoczek w rogu
   note: "Dotknij przeciwnego rogu, a1: ile skoków ma tam skoczek? Potem włącz

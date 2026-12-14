@@ -166,7 +166,7 @@ export const en = {
   linkCopyFailed: "Could not copy — copy the address from the bar",
   moveSlider: "Scroll through the game",
   moveOfTotal: "Move {n} of {total}",
-  tagNames: "{\"mate\": \"mate\", \"structure\": \"structure\", \"endgame\": \"endgame\", \"opening\": \"opening\", \"tactic\": \"tactic\", \"king safety\": \"king safety\", \"study\": \"study\", \"game\": \"game\", \"exercise\": \"exercise\", \"knight\": \"knight\", \"start\": \"start\", \"problem\": \"problem\"}",
+  tagNames: "{\"queen trap\": \"queen trap\", \"mate\": \"mate\", \"structure\": \"structure\", \"endgame\": \"endgame\", \"opening\": \"opening\", \"tactic\": \"tactic\", \"king safety\": \"king safety\", \"study\": \"study\", \"game\": \"game\", \"exercise\": \"exercise\", \"knight\": \"knight\", \"start\": \"start\", \"problem\": \"problem\"}",
   answerChoices: "Answers",
   saveFailed: "Progress could not be saved: the browser's storage is full or turned off",
   roomPatterns: 'Patterns',

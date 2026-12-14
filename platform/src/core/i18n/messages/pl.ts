@@ -167,7 +167,7 @@ export const pl: Record<keyof typeof en, Message> = {
   linkCopyFailed: "Nie udało się skopiować — skopiuj adres z paska",
   moveSlider: "Przewiń partię",
   moveOfTotal: "Ruch {n} z {total}",
-  tagNames: "{\"mate\": \"mat\", \"structure\": \"struktura\", \"endgame\": \"końcówka\", \"opening\": \"debiut\", \"tactic\": \"taktyka\", \"king safety\": \"bezpieczeństwo króla\", \"study\": \"studium\", \"game\": \"partia\", \"exercise\": \"ćwiczenie\", \"knight\": \"skoczek\", \"start\": \"start\", \"problem\": \"zadanie\"}",
+  tagNames: "{\"queen trap\": \"pułapka na hetmana\", \"mate\": \"mat\", \"structure\": \"struktura\", \"endgame\": \"końcówka\", \"opening\": \"debiut\", \"tactic\": \"taktyka\", \"king safety\": \"bezpieczeństwo króla\", \"study\": \"studium\", \"game\": \"partia\", \"exercise\": \"ćwiczenie\", \"knight\": \"skoczek\", \"start\": \"start\", \"problem\": \"zadanie\"}",
   answerChoices: "Odpowiedzi",
   saveFailed: 'Nie udało się zapisać postępów: pamięć przeglądarki jest pełna albo wyłączona',
   roomPatterns: 'Wzory',

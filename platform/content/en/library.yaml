@@ -91,6 +91,39 @@ trapped-queen-sicilian:
     Defence. First find the move that cuts off her way home, then the move that
     attacks her. Press ▶ to check. What is the same as in the first trap, and
     what is different?"
+queen-pin-scandinavian:
+  name: "The queen in line with her king"
+  note: "The Scandinavian Defence. The knight attacked the queen and she ran
+    to c6. Look who stands behind her on the same diagonal. Find the white
+    move, then press ▶ to check. Why can the queen not simply take?"
+queen-shut-at-home:
+  name: "The queen shut in at home"
+  note: "Black's queen has not made a single move yet. How many squares does
+    she have? Reach shows it. White will give up a piece so that the knight
+    gets where it has to be. Find the first move, then press ▶, and guess each
+    next white move before you see it."
+petrov-discovered-check:
+  name: "A discovered check in the Petrov"
+  note: "White's queen and Black's king stand on the same file, with only the
+    white knight between them. Where should it jump to win the most? Find the
+    white move, then press ▶ to check."
+early-queen-chased:
+  name: "The queen that came out too early"
+  note: "White tried the scholar's mate. The queen has already moved three
+    times and still aims at f7. Black to move: find the jump that attacks her,
+    then press ▶ to check. Which white pieces have not left home yet?"
+englund-trap:
+  name: "The Englund Gambit: the queen on b2 wins"
+  note: "Here too Black's queen has taken the pawn on b2, and White has
+    attacked her with the bishop. This time it is Black who has a great move.
+    Find it, then press ▶ to the end. Compare it with the queen traps: what is
+    different here?"
+elephant-trap:
+  name: "The Elephant Trap"
+  note: "The Queen's Gambit. The knight on f6 shields the queen from the
+    bishop, so White thought the pawn on d5 was free. Black to move: is the
+    knight really unable to move? Find the move, then press ▶ and count the
+    pieces at the end."
 knight-corner:
   name: Knight in the corner
   note: "Tap the far corner, a1: how many jumps away is the knight? Then turn on
