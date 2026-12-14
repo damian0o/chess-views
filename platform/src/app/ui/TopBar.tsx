@@ -11,6 +11,8 @@ export function TopBar({ title, extra, up }: { title: string; extra?: ReactNode;
   const [location, navigate] = useLocation();
   const search = useSearch();
   const store = useAppStore();
+  const home = location === '/home';
+  const back = up ?? { to: '/home', label: t('home') };
   const player = useApp((s) => s.player);
   const openSettings = () => {
     if (location !== '/settings') store.setState({ returnTo: `${location}${search ? `?${search}` : ''}` });
@@ -18,22 +20,26 @@ export function TopBar({ title, extra, up }: { title: string; extra?: ReactNode;
   };
   return (
     <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 bg-surface/95 px-3 py-2 backdrop-blur">
-      {/* Back up one level, named after where it goes, first in the bar where a child looks for it; none on home. */}
-      {location !== '/home' && (
-        <Button tone="quiet" aria-label={(up ?? { label: t('home') }).label} onPress={() => navigate(up?.to ?? '/home')} className="shrink-0 px-3">
-          <span aria-hidden="true">◀</span> {(up ?? { label: t('home') }).label}
-        </Button>
-      )}
+      {/* On a phone the buttons are one row that never wraps: a long room name breaks into two lines instead, and the narrowest phones show only ◀. */}
+      <div data-bar-row className={home ? 'contents' : 'flex w-full items-center gap-1 sm:contents'}>
+        {/* Back up one level, named after where it goes, first in the bar where a child looks for it; none on home. */}
+        {!home && (
+          <Button tone="quiet" pad="snug" aria-label={back.label} onPress={() => navigate(back.to)} className="min-w-0 !gap-1 text-left leading-tight sm:shrink-0">
+            <span aria-hidden="true">◀</span> <span data-back-label className="min-w-0 max-[359px]:hidden">{back.label}</span>
+          </Button>
+        )}
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          {extra}
+          <Button tone="quiet" pad="icon" aria-label={t('settings')} onPress={openSettings}>⚙</Button>
+          {player && (
+            <Button tone="quiet" pad="icon" aria-label={t('switchPlayer')} onPress={() => navigate('/')}>
+              <Avatar color={player.avatar} name={player.name} size="md" />
+            </Button>
+          )}
+        </div>
+      </div>
       {/* On a phone a screen's title gets its own line under the buttons, so it is never cut; home keeps one row. */}
-      <h1 className={`min-w-0 break-words text-xl font-black leading-tight ${location === '/home' ? 'flex-1 truncate' : 'order-last basis-full sm:order-none sm:basis-auto sm:flex-1 sm:truncate'}`}>{title}</h1>
-      {location !== '/home' && <span className="flex-1 sm:hidden" aria-hidden="true" />}
-      {extra}
-      <Button tone="quiet" aria-label={t('settings')} onPress={openSettings}>⚙</Button>
-      {player && (
-        <Button tone="quiet" aria-label={t('switchPlayer')} onPress={() => navigate('/')} className="px-1">
-          <Avatar color={player.avatar} name={player.name} size="md" />
-        </Button>
-      )}
+      <h1 className={`order-1 min-w-0 text-xl font-black leading-tight ${home ? 'flex-1 truncate' : 'basis-full break-words sm:basis-0 sm:flex-1 sm:truncate'}`}>{title}</h1>
     </header>
   );
 }

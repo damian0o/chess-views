@@ -8,7 +8,7 @@ export function EntryInfo({ name, note, isOpen, onOpenChange }: { name: string; 
   const t = useT();
   return (
     <>
-      <Button tone="quiet" aria-label={t('aboutBoard')} onPress={() => onOpenChange(true)}>ⓘ</Button>
+      <Button tone="quiet" pad="icon" aria-label={t('aboutBoard')} onPress={() => onOpenChange(true)}>ⓘ</Button>
       <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={POPUP_OVERLAY}>
         <Modal className={`w-full max-w-md ${POPUP_BOX}`}>
           <Dialog className="flex flex-col gap-3 outline-none">

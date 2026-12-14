@@ -22,7 +22,7 @@ export function BoardMenu({ onCopy }: { onCopy: () => void }) {
   );
   return (
     <>
-      <Button tone="quiet" aria-label={t('boardMenu')} className="shrink-0 px-3 text-xl" onPress={() => setOpen(true)}>⋯</Button>
+      <Button tone="quiet" pad="icon" aria-label={t('boardMenu')} className="text-xl" onPress={() => setOpen(true)}>⋯</Button>
       <ModalOverlay isOpen={open} onOpenChange={setOpen} isDismissable className={POPUP_OVERLAY}>
         <Modal className={`w-full max-w-md ${POPUP_BOX}`}>
           <Dialog className="flex flex-col gap-2 outline-none">

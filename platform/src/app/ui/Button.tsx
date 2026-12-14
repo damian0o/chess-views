@@ -9,10 +9,13 @@ const TONE: Record<Tone, string> = {
   good: 'bg-good text-good-ink shadow-card hover:brightness-110',
 };
 
+/** Side padding is a choice of its own: a px-* in className loses to the default one. 'icon' is for a lone icon or avatar. */
+const PAD = { normal: 'px-5', snug: 'px-3', icon: 'min-w-12 px-1' } as const;
+
 /** A big, friendly, accessible button. */
-export function Button({ tone = 'primary', className = '', ...props }: ButtonProps & { tone?: Tone; className?: string }) {
+export function Button({ tone = 'primary', pad = 'normal', className = '', ...props }: ButtonProps & { tone?: Tone; pad?: keyof typeof PAD; className?: string }) {
   return (
     <AriaButton {...props}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5 py-2 text-base font-bold transition active:scale-95 disabled:cursor-default disabled:opacity-50 data-[pressed]:scale-95 ${TONE[tone]} ${className}`} />
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-control py-2 text-base font-bold transition active:scale-95 disabled:cursor-default disabled:opacity-50 data-[pressed]:scale-95 ${PAD[pad]} ${TONE[tone]} ${className}`} />
   );
 }
