@@ -75,6 +75,8 @@ export type OptionId = z.infer<typeof OptionIdSchema>;
 export const BoardLookSchema = z.object({
   pieces: z.enum(PIECES_MODES),
   moves: z.enum(MOVES_DRAWINGS).optional(),
+  /** Only with the knight view: an imaginary knight anywhere on an empty board, in place of the side's own knights. */
+  virtual: z.boolean().optional(),
   strategy: z.enum(STRATEGY_DRAWINGS).optional(),
   /** The lone king's box: a switch of its own, so it goes with any strategy drawing. */
   box: z.boolean().optional(),

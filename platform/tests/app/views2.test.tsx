@@ -24,7 +24,7 @@ describe('the drawings', () => {
     expect(white.reduce((n, e) => n + Number(e.getAttribute('data-reach')), 0)).toBe(18);
   });
   test('knight distances from g1 put 1 on f3 and h3', () => {
-    show(<Board scene={scene(START, { pieces: 'pieces', moves: 'knight' })} knightSquare={'g1' as Square} />);
+    show(<Board scene={scene(START, { pieces: 'pieces', moves: 'knight', virtual: true })} knightSquare={'g1' as Square} />);
     for (const sq of ['f3', 'h3', 'e2']) expect(document.querySelector(`[data-square="${sq}"] [data-dist]`)?.getAttribute('data-dist')).toBe('1');
   });
   test('diamond renders 15 rows', () => {

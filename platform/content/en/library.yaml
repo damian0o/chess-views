@@ -75,7 +75,7 @@ lucena:
 knight-fork:
   name: Knight fork
   note: Find the knight move that gives check and attacks the rook at the same
-    time. Click the knight to see its tracks.
+    time. Click the knight to see where it can jump.
 bishop-pin:
   name: Bishop pins the knight
   note: "Black's bishop on g4 pins the knight to the queen. Reach shows the open
@@ -93,8 +93,8 @@ trapped-queen-sicilian:
     what is different?"
 knight-corner:
   name: Knight in the corner
-  note: Turn on hop counts. How many hops from the corner to the other corner?
-    Which squares are farthest from the knight?
+  note: "Tap the far corner, a1: how many jumps away is the knight? Then turn on
+    the Virtual knight and tap h8. Which squares are farthest from the knight?"
 mate-in-three:
   name: Mate in three (a real problem)
   note: "From NM ZugAddict's blog: solve a real composed problem, not a

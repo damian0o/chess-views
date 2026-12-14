@@ -42,6 +42,7 @@ function tidy(l: BoardLook): BoardLook {
   return {
     pieces: l.pieces,
     ...(l.moves ? { moves: l.moves } : {}),
+    ...(l.moves === 'knight' && l.virtual ? { virtual: true } : {}),
     ...(l.strategy ? { strategy: l.strategy } : {}),
     ...(l.box ? { box: true } : {}),
     ...(l.box && l.push ? { push: true } : {}),
@@ -94,6 +95,11 @@ export function turnOff(look: BoardLook, id: OptionId): BoardLook {
 export function toggleHint(look: BoardLook, hint: BoxHint): BoardLook {
   if (look[hint]) return tidy({ ...look, [hint]: false });
   return look.diamond ? tidy(look) : tidy({ ...look, box: true, [hint]: true });
+}
+/** The knight view's second option: an imaginary knight in place of the side's own; it turns the view on (not over the diamond). */
+export function toggleVirtual(look: BoardLook): BoardLook {
+  if (look.virtual) return tidy({ ...look, virtual: false });
+  return look.diamond ? tidy(look) : tidy({ ...look, moves: 'knight', virtual: true });
 }
 export { BOX_HINTS };
 

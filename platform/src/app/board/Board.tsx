@@ -5,9 +5,9 @@
  */
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type React from 'react';
-import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, squareIndex, squareName, type Cell } from '@core/analysis';
+import { boardFromFen, defaultKnightSquare, diamondRows, knightDistances, knightSide, knightStepsTo, squareIndex, squareName, type Cell } from '@core/analysis';
 import type { ResolvedScene } from '@core/scene';
-import type { Fen, Square } from '@core/types';
+import type { Color, Fen, Square } from '@core/types';
 import type { MessageKey } from '@core/i18n/index';
 import { usePlayer, useT } from '../i18n';
 import { PIECES } from './pieces';
@@ -16,6 +16,7 @@ import { Roads } from './layers/Roads';
 import { BoxWalls } from './layers/BoxWalls';
 import { Houses } from './layers/Houses';
 import { Areas } from './layers/Areas';
+import { KnightJumps, knightColor } from './layers/KnightJumps';
 import { Picked, type DotGain } from './layers/Picked';
 import { boxPush, kingHelpers, mateMoves, type PlanStep } from '@core/boxhints';
 import { PlanSteps } from './layers/PlanSteps';
@@ -35,8 +36,10 @@ export interface BoardProps {
   picked?: { from: Square; to: Square[]; gains?: Partial<Record<Square, DotGain>> };
   /** The engine's plan: the boxing side's next moves, numbered. */
   plan?: PlanStep[];
-  /** The square the knight view counts jumps from (default: the POC's choice for the side to move). */
+  /** The square tapped in the knight view: how far our knights are from it, or where the virtual knight stands. */
   knightSquare?: Square | undefined;
+  /** Whose knights are ours (default: the side at the bottom). */
+  knightsOf?: Color | undefined;
   /** 'letters' draws the paper symbols (K, Q', o, x …) instead of piece images. */
   /** Show each square's name ("e4") small in its top-left corner. */
   squareNames?: boolean | undefined;
@@ -52,7 +55,7 @@ export interface BoardProps {
 
 const LONG_PRESS_MS = 450;
 
-export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, squareNames = false, edges = true, overlay, onLongPress, ghost }: BoardProps) {
+export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, knightSquare, knightsOf, squareNames = false, edges = true, overlay, onLongPress, ghost }: BoardProps) {
   const t = useT();
   const board = boardFromFen(scene.fen);
   const look = scene.look;
@@ -72,8 +75,15 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
   const focus = new Set<string>(scene.focus);
   const reach = look.moves === 'reach' ? new Map((scene.data.reach?.pieces ?? []).map((p) => [p.square as string, p.count])) : null;
   const turn = (scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b';
-  const kFrom = look.moves === 'knight' ? (knightSquare ?? (defaultKnightSquare(board, turn) as Square | null)) : null;
+  const virtual = look.moves === 'knight' && !!look.virtual;
+  const kFrom = virtual ? (knightSquare ?? (defaultKnightSquare(board, turn) as Square | null)) : null;
   const dist = kFrom ? knightDistances(kFrom) : null;
+  // Our own knights: every jump they have now; with a square tapped, how far each is from it; with one of them tapped, its jumps alone.
+  const ours = look.moves === 'knight' && !virtual ? knightSide(board, knightsOf ?? (flip ? 'b' : 'w')) : null;
+  const knights = ours ? knightStepsTo(board, ours, knightSquare ?? '') : [];
+  const tappedKnight = knights.some((k) => k.square === knightSquare);
+  const target = ours && knightSquare && !tappedKnight ? knightSquare : null;
+  const stepsOf = new Map(target ? knights.map((k, i) => [k.square as string, { n: k.n, color: knightColor(i) }]) : []);
   const diamond = !!look.diamond;
   // The diamond's cells are too small for a name, and its empty squares have no background to read it on.
   const names = squareNames && !diamond;
@@ -114,7 +124,9 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
       const owner = ownerOf(marks?.[row]?.[col]);
       const house = houses.get(sq);
       const dark = (row + col) % 2 === 1;
-      const label = `${sq}${piece && (showPieces || showLetters) ? `, ${t(pieceKey(piece))}` : ''}`;
+      const steps = stepsOf.get(sq);
+      const jumps = dist?.[row]?.[col] ?? 0;
+      const label = `${sq}${piece && (showPieces || showLetters) ? `, ${t(pieceKey(piece))}` : ''}${steps ? `, ${steps.n === null ? t('knightNoWay') : t('knightSteps', { count: steps.n })}` : ''}${jumps > 0 ? `, ${t('knightSteps', { count: jumps })}` : ''}`;
       const stop = !!onSquare && i === cursor[0] && j === cursor[1];
       return (
         <button type="button" role="gridcell" key={sq} aria-label={label} data-square={sq}
@@ -129,8 +141,9 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
             'relative flex items-center justify-center p-0 transition-colors duration-300 focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--board-focus)]',
             dark ? 'bg-board-dark' : 'bg-board-light',
             owner ? `after:absolute after:inset-0 after:content-[''] ${TINT[owner]}` : '',
+            jumps === 1 ? `after:absolute after:inset-0 after:content-[''] after:bg-[var(--board-pick)]/45` : jumps === 2 ? `after:absolute after:inset-0 after:content-[''] after:bg-[var(--board-pick)]/15` : '',
             boxed.has(sq) ? `after:absolute after:inset-0 after:content-[''] ${BOX_TINT}` : '',
-            (focus.has(sq) || kFrom === sq) ? 'outline outline-4 -outline-offset-4 outline-[var(--board-focus)]' : '',
+            (focus.has(sq) || kFrom === sq || target === sq) ? 'outline outline-4 -outline-offset-4 outline-[var(--board-focus)]' : '',
             tapMarks?.right === sq ? 'shadow-[inset_0_0_0_5px_var(--board-good)]' : tapMarks?.wrong === sq ? 'shadow-[inset_0_0_0_5px_var(--board-bad)]' : '',
           ].join(' ')}>
           {piece && showPieces && <img src={PIECES[`${piece.color}${piece.type.toUpperCase()}`]} alt={t(pieceKey(piece))} className={`relative z-10 h-[88%] w-[88%] ${ghost === sq ? 'opacity-55' : ''}`} draggable={false} />}
@@ -143,7 +156,9 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
           {showEdges && i === 7 && <span aria-hidden="true" data-coord
             className="pointer-events-none absolute bottom-0 right-0.5 z-20 text-[clamp(8px,2.2vw,11px)] font-bold leading-tight text-board-ink/70">{sq[0]}</span>}
           {reach?.has(sq) && <span data-reach={reach.get(sq)} className="absolute right-0.5 top-0.5 z-20 rounded-full bg-board-ink px-1.5 text-xs font-black text-white">{reach.get(sq)}</span>}
-          {dist && (dist[row]?.[col] ?? -1) > 0 && <span data-dist={dist[row]![col]} className="absolute bottom-0.5 left-0.5 z-20 text-sm font-black text-board-ink">{dist[row]![col]}</span>}
+          {virtual && kFrom === sq && piece?.type !== 'n' && <img data-virtual-knight src={PIECES.wN} alt="" className="pointer-events-none absolute inset-[6%] z-[11] h-[88%] w-[88%] opacity-60" draggable={false} />}
+          {steps && <span data-knight-steps={steps.n ?? 'none'} aria-hidden="true" style={{ background: steps.color }} className="absolute right-0.5 top-0.5 z-20 min-w-6 rounded-full border-2 border-white px-1 text-center text-base font-black leading-tight text-white">{steps.n ?? '–'}</span>}
+          {jumps > 0 && <span data-dist={jumps} aria-hidden="true" className={`absolute bottom-0.5 left-0.5 z-20 text-board-ink ${jumps === 1 ? 'text-lg font-black leading-none' : 'text-sm font-bold'}`}>{jumps}</span>}
         </button>
       );
   };
@@ -198,6 +213,11 @@ export function Board({ scene, onSquare, flip = false, tapMarks, picked, plan, k
       {plan && plan.length > 0 && !diamond && (
         <svg data-layer="plan" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[22] h-full w-full" aria-hidden="true">
           <PlanSteps steps={plan} xy={xy} image={(s) => (scene.data.box ? PIECES[`${scene.data.box.color === 'w' ? 'b' : 'w'}${s.piece.toUpperCase()}`] : undefined)} />
+        </svg>
+      )}
+      {ours && !target && knights.length > 0 && (
+        <svg data-layer="jumps" viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden="true">
+          <KnightJumps board={board} knights={knights.map((k) => k.square)} only={tappedKnight ? knightSquare : undefined} xy={xy} />
         </svg>
       )}
       {picked && !diamond && (

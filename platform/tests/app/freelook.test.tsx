@@ -41,7 +41,7 @@ describe('the free board look', () => {
     expect(screen.getAllByRole('gridcell')[0]!.getAttribute('aria-label')).toMatch(/^h1/);
   });
   test('with Skoczek and Silnik both on, a tap moves the knight\'s start', async () => {
-    await open({ fen: SCHOLAR, moves: 'knight', engine: '1' });
+    await open({ fen: SCHOLAR, moves: 'knight', virtual: '1', engine: '1' });
     fireEvent.click(screen.getByRole('gridcell', { name: /^a1\b/ }));
     // From a1 the knight reaches b3 and c2 in one jump.
     await waitFor(() => expect(document.querySelector('[data-square="b3"] [data-dist]')?.getAttribute('data-dist')).toBe('1'));

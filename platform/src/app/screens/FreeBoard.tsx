@@ -24,7 +24,7 @@ import { tapGuess, type GuessState } from '@core/guess';
 import type { MessageKey } from '@core/i18n/index';
 import { BOX_HINTS, OPTION_IDS, type BoxHint, type Fen } from '@core/types';
 import { optionStates, optionsOf } from '@core/look';
-import { analyse, boardFromFen, kingBox } from '@core/analysis/index';
+import { analyse, boardFromFen, kingBox, knightSide, knightStepsTo } from '@core/analysis/index';
 import { judgeable } from '@core/engine/index';
 import { fenOf, playEnd, previousTurn, toMove } from '@core/play';
 import { loadGame, playMove } from '@core/chess/rules';
@@ -306,6 +306,23 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       </div>
     )
     : null;
+  // The knight view's line: how far each of our knights is from the tapped square, and the switch to the virtual knight.
+  const knightBoard = session.look.moves === 'knight' ? boardFromFen(scene.fen) : null;
+  const knightsOf = play.game?.me ?? (session.flip ? 'b' as const : 'w' as const);
+  const ourKnights = knightBoard ? knightStepsTo(knightBoard, knightSide(knightBoard, knightsOf), knight ?? '') : [];
+  const knightWords = session.look.virtual ? t('knightTapVirtual')
+    : ourKnights.length === 0 ? t('knightNone')
+      : !knight || ourKnights.some((k) => k.square === knight) ? t('knightTapSquare')
+        : `${t('knightTo', { square: knight })} ${ourKnights.map((k) => t('knightFrom', { square: k.square, steps: k.n === null ? t('knightNoWay') : t('knightSteps', { count: k.n }) })).join(' · ')}`;
+  const knightLine = knightBoard && (
+    <div className="flex flex-wrap items-center gap-2">
+      {!playing && <p data-knight-line role="status" className="font-black">{knightWords}</p>}
+      <button type="button" aria-pressed={!!session.look.virtual} onClick={() => store.getState().toggleVirtual()}
+        className={`rounded-full border-2 border-ink px-3 py-1 text-sm font-bold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${session.look.virtual ? 'bg-ink text-surface' : 'bg-surface text-ink'}`}>
+        {t('knightVirtual')}
+      </button>
+    </div>
+  );
   const canPlay = !!fen && judgeable(fen as Fen);
   // A dot's label: Mat for a mating move, Pat for stalemate (only with its switch), else how much the box changes.
   // A dot's labels: the box change (Ile mniej), Mat or Pat above; mate in N from the tables and from the engine under it, both
@@ -350,6 +367,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
     else if (sq === preview.from) setPreview({ from: preview.from });
     else if (movesFrom(sq).length > 0) setPreview({ from: sq });
   };
+  // The same square again clears the question; the virtual knight always stands somewhere.
+  const onKnightTap = (sq: Square) => setKnight((was) => (was === sq && !session.look.virtual ? undefined : sq));
   const playPreview = () => { if (previewUci && play.game) { play.move(previewUci); setPreview(null); setPick({}); } };
   // Where the bubble sits: above its square (below it on the top row), kept inside the board at the edges.
   const bubbleAt = (sq: Square) => {
@@ -378,8 +397,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="relative">
-          <Board scene={scene} flip={session.flip} squareNames={names} knightSquare={knight}
-            onSquare={bubble || preview ? onPreviewTap : playing ? onPlayTap : session.look.moves === 'knight' ? setKnight : engineOn && guessing ? onGuessTap : undefined}
+          <Board scene={scene} flip={session.flip} squareNames={names} knightSquare={knight} knightsOf={knightsOf}
+            onSquare={bubble || preview ? onPreviewTap : playing ? onPlayTap : session.look.moves === 'knight' ? onKnightTap : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pickFrom ? { right: pickFrom } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
             onLongPress={canPreview ? onLongPress : undefined} ghost={after ? preview?.to : undefined}
             overlay={(!playing || engineNow) && analysis.kind === 'done' && analysis.fen === scene.fen && (!guessing || revealed) ? <Arrows lines={analysis.analysis.lines} flip={session.flip} /> : undefined} />
@@ -425,6 +444,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
           {session.look.strategy === 'areas' && scene.data.areas && (
             <p data-areas-count className="font-black">{t('areasCount', { w: scene.data.areas.counts.w, b: scene.data.areas.counts.b, none: scene.data.areas.counts.none })}</p>
           )}
+          {knightLine}
           {(boxLine || playing || canPlay) && (
             // Right under the board, so nothing needs scrolling: the box count and the game's controls.
             <div data-under-board className="flex flex-col gap-2">

@@ -76,7 +76,7 @@ lucena:
 knight-fork:
   name: Widełki skoczkiem
   note: "Znajdź ruch skoczkiem, który daje szacha i jednocześnie atakuje wieżę.
-    Kliknij skoczka, żeby zobaczyć jego ślady."
+    Kliknij skoczka, żeby zobaczyć, dokąd może skoczyć."
 bishop-pin:
   name: Goniec wiąże skoczka
   note: "Czarny goniec na g4 wiąże skoczka z hetmanem. Zasięg pokazuje otwartą
@@ -94,8 +94,8 @@ trapped-queen-sicilian:
     pułapce, a co inne?"
 knight-corner:
   name: Skoczek w rogu
-  note: "Włącz liczenie skoków. Ile skoków z rogu do drugiego rogu? Które pola są
-    najdalej od skoczka?"
+  note: "Dotknij przeciwnego rogu, a1: ile skoków ma tam skoczek? Potem włącz
+    Wirtualnego skoczka i dotknij h8. Które pola są najdalej od skoczka?"
 mate-in-three:
   name: Mat w trzech (prawdziwe zadanie)
   note: "Z bloga NM ZugAddicta: rozwiąż prawdziwe ułożone zadanie, nie takie z

@@ -1,6 +1,6 @@
 /** The free board: a position the user pasted or linked, the ply shown, the orientation and the view. */
 import { BOX_HINTS, MOVES_DRAWINGS, PIECES_MODES, STRATEGY_DRAWINGS, type BoardLook, type PositionSource } from './types';
-import { PLAIN, lookOfView, toggleHint, turnOn } from './look';
+import { PLAIN, lookOfView, toggleHint, toggleVirtual, turnOn } from './look';
 import { loadGame, type Game } from './chess/rules';
 import { parseInput } from './analysis/input';
 import { analyse } from './analysis/index';
@@ -76,6 +76,7 @@ export function sessionParams(s: Session): URLSearchParams {
   else { p.set('pgn', s.source.pgn); p.set('ply', String(s.ply)); }
   if (s.look.pieces !== 'pieces') p.set('pieces', s.look.pieces);
   if (s.look.moves) p.set('moves', s.look.moves);
+  if (s.look.virtual) p.set('virtual', '1');
   if (s.look.strategy) p.set('strategy', s.look.strategy);
   if (s.look.box) p.set('box', '1');
   for (const h of BOX_HINTS) if (s.look[h]) p.set(h, '1');
@@ -132,6 +133,8 @@ export function lookFromParams(p: URLSearchParams): BoardLook {
   if (pieces) look = turnOn(look, pieces);
   if (moves) look = turnOn(look, moves);
   if (strategy) look = turnOn(look, strategy);
+  // An old view=knight link with a square meant a knight put on that square.
+  if (look.moves === 'knight' && (p.get('virtual') === '1' || (p.get('view') === 'knight' && p.has('sq')))) look = toggleVirtual(look);
   // The box was a strategy drawing at first: an old strategy=box link still opens it.
   if (p.get('box') === '1' || p.get('strategy') === 'box') look = turnOn(look, 'box');
   if (look.box) for (const h of BOX_HINTS) if (p.get(h) === '1' && !look[h]) look = toggleHint(look, h);

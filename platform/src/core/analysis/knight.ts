@@ -68,3 +68,40 @@ export function defaultKnightSquare(board: Board, turn: Color): Square | null {
   const own = knights.find((p) => p.color === turn);
   return (own || knights[0] || null)?.square ?? null;
 }
+
+export type KnightSteps = { square: Square; n: number | null };
+
+/** The side whose knights the knight view is about: `side`, or the other one when only it has knights. */
+export function knightSide(board: Board, side: Color): Color {
+  const has = (c: Color) => board.flat().some((p) => p?.type === 'n' && p.color === c);
+  const other: Color = side === 'w' ? 'b' : 'w';
+  return !has(side) && has(other) ? other : side;
+}
+
+/**
+ * How many jumps each knight of `color` needs to reach `target`, with every other piece standing still:
+ * it may take enemy pieces on the way (never a king) but not land on its own. The target itself may hold
+ * any piece, so an own piece there says how far its help is. null: the knight cannot get there.
+ */
+export function knightStepsTo(board: Board, color: Color, target: string): KnightSteps[] {
+  const knights = board.flat().filter((p): p is Cell => p?.type === 'n' && p.color === color);
+  return knights.map(({ square }) => {
+    const from = squareIndex(square);
+    const d = emptyGrid(-1);
+    gridSet(d, from.row, from.col, 0);
+    const queue: Coord[] = [[from.row, from.col]];
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [r, c] = next;
+      if (squareName(r, c) === target) return { square, n: gridGet(d, r, c) };
+      for (const [dr, dc] of KNIGHT_DIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (!onBoard(nr, nc) || gridGet(d, nr, nc) >= 0) continue;
+        const p = cellAt(board, nr, nc);
+        if (p && (p.color === color || p.type === 'k') && squareName(nr, nc) !== target) continue;
+        gridSet(d, nr, nc, gridGet(d, r, c) + 1);
+        queue.push([nr, nc]);
+      }
+    }
+    return { square, n: null };
+  });
+}

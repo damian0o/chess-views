@@ -13,7 +13,7 @@ import { t, type MessageKey } from '@core/i18n/index';
 import { lookFromParams, openSession, sessionFromParams, stepTo, type Session } from '@core/session';
 import { parseInput } from '@core/analysis';
 import { START_FEN } from '@core/chess/rules';
-import { PLAIN, toggle, toggleHint } from '@core/look';
+import { PLAIN, toggle, toggleHint, toggleVirtual } from '@core/look';
 import { recordRun, recordTry as addTry, tryXp, type Try } from '@core/stats';
 import { EMPTY_FLASH, finishRound, flashContent as buildFlashContent, type FlashContent, type FlashRound, type FlashState } from '@core/flash/index';
 
@@ -44,6 +44,7 @@ export interface AppState {
   /** Press a board look option on the free board: the look's rules, or turn the board for flip. */
   toggleOption(id: OptionId): void;
   toggleHint(hint: BoxHint): void;
+  toggleVirtual(): void;
   loadPlayers(): Promise<void>;
   restore(): Promise<void>;
   addPlayer(opts: { name?: string; age?: AgeBand; locale?: Locale; avatar?: Avatar }): Promise<void>;
@@ -170,6 +171,10 @@ export function createAppStore(deps: StoreDeps) {
         set({ session: id === 'flip' ? { ...s, flip: !s.flip } : { ...s, look: toggle(s.look, id) } });
       },
 
+      toggleVirtual() {
+        const s = get().session;
+        if (s) set({ session: { ...s, look: toggleVirtual(s.look) } });
+      },
       toggleHint(hint) {
         const s = get().session;
         if (s) set({ session: { ...s, look: toggleHint(s.look, hint) } });
