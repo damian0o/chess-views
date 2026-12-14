@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { EngineProvider, useEngine } from '../../src/app/engine';
-import { EvalBar } from '../../src/app/board/EvalBar';
+import { EvalBar, EvalWords } from '../../src/app/board/EvalBar';
 import { Arrows } from '../../src/app/board/Arrows';
 import { PlayerProvider } from '../../src/app/i18n';
 import { defaultProfile } from '@core/storage/index';
@@ -52,15 +52,31 @@ describe('useEngine', () => {
 
 describe('EvalBar', () => {
   test('kids see words, adults see the number', () => {
-    render(<PlayerProvider player={defaultProfile({ age: 'kids', locale: 'pl' })}><EvalBar score={{ cp: 130 }} turn="w" /></PlayerProvider>);
+    render(<PlayerProvider player={defaultProfile({ age: 'kids', locale: 'pl' })}><EvalWords score={{ cp: 130 }} turn="w" /></PlayerProvider>);
     expect(screen.getByText('Białe stoją lepiej')).toBeTruthy();
     cleanup();
-    render(<PlayerProvider player={defaultProfile({ age: 'adults', locale: 'pl' })}><EvalBar score={{ cp: -130 }} turn="b" /></PlayerProvider>);
+    render(<PlayerProvider player={defaultProfile({ age: 'adults', locale: 'pl' })}><EvalWords score={{ cp: -130 }} turn="b" /></PlayerProvider>);
     expect(screen.getByText('+1.3')).toBeTruthy();
   });
-  test('the bar width follows barPercent', () => {
+  const white = () => screen.getByTestId('eval-white') as HTMLElement;
+  test('the bar stands up: its height follows barPercent, from White\'s side of the board', () => {
     render(<PlayerProvider player={null}><EvalBar score={{ cp: 0 }} turn="w" /></PlayerProvider>);
-    expect((screen.getByTestId('eval-white') as HTMLElement).style.width).toBe('50%');
+    expect(white().style.height).toBe('50%');
+    expect(white().className).toMatch(/bottom-0/);
+    cleanup();
+    render(<PlayerProvider player={null}><EvalBar score={{ cp: 0 }} turn="w" flip /></PlayerProvider>);
+    expect(white().className).toMatch(/top-0/);
+  });
+  test('while the engine thinks the last score stays, faded and unread; the guess game shows none', () => {
+    const bar = (props: Partial<Parameters<typeof EvalBar>[0]>) => <PlayerProvider player={null}><EvalBar score={null} turn="w" {...props} /></PlayerProvider>;
+    const { rerender } = render(bar({ score: { mate: 2 } }));
+    expect(white().style.height).toBe('100%');
+    rerender(bar({}));
+    expect(white().style.height).toBe('100%');
+    expect(screen.queryByRole('img')).toBeNull();
+    rerender(bar({ score: { mate: 2 }, secret: true }));
+    expect(screen.queryByTestId('eval-white')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });
 

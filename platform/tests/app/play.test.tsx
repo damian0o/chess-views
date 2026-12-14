@@ -120,8 +120,8 @@ describe('playing against the computer', () => {
   });
   test('the game\'s controls sit in one row right under the board, with the box count', async () => {
     await open({ fen: QUEEN, box: '1' });
-    // The board sits in a wrapper that also holds the end-of-game banner; the row comes right after it.
-    const board = document.querySelector('[data-board]')!.parentElement!;
+    // The board's row also holds the end-of-game banner and the evaluation bar; the controls come right after it.
+    const board = document.querySelector('[data-board]')!.closest('[data-board-row]')!;
     const start = screen.getByRole('button', { name: 'Zagraj z komputerem' });
     expect(board.nextElementSibling?.contains(start)).toBe(true);
     fireEvent.click(start);

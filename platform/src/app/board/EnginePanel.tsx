@@ -2,9 +2,9 @@ import type { AnalysisState } from './useAnalysis';
 import type { Color } from '@core/types';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
-import { EvalBar } from './EvalBar';
+import { EvalWords } from './EvalBar';
 
-/** Under the board in the Silnik view: the bar, or what the engine is doing, with Try again after a failure. */
+/** Under the board in the Silnik view: the evaluation in words (the bar stands beside the board), or what the engine is doing, with Try again after a failure. */
 export function EnginePanel({ state, turn, onRetry }: { state: AnalysisState; turn: Color; onRetry: () => void }) {
   const t = useT();
   if (state.kind === 'off') return null;
@@ -19,5 +19,5 @@ export function EnginePanel({ state, turn, onRetry }: { state: AnalysisState; tu
     );
   }
   const best = state.analysis.lines[0];
-  return best ? <EvalBar score={best.score} turn={turn} /> : <p className="font-bold text-ink-soft">{t('engineNoEval')}</p>;
+  return best ? <EvalWords score={best.score} turn={turn} /> : <p className="font-bold text-ink-soft">{t('engineNoEval')}</p>;
 }

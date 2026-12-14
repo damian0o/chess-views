@@ -17,6 +17,7 @@ import { Toggle } from '../ui/Toggle';
 import { ROOM_NAME } from '../rooms/names';
 import { useAnalysis } from '../board/useAnalysis';
 import { EnginePanel } from '../board/EnginePanel';
+import { EvalBar } from '../board/EvalBar';
 import { EntryInfo } from '../board/EntryInfo';
 import { Arrows } from '../board/Arrows';
 import { GuessPanel, type Guess } from '../board/GuessPanel';
@@ -380,6 +381,8 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
       ? { left: `${left}%`, top: `${12.5}%`, transform: `translate(${x}, 4px)` }
       : { left: `${left}%`, top: `${row * 12.5}%`, transform: `translate(${x}, calc(-100% - 4px))` };
   };
+  // A score is from the side to move in the position it was counted for, which a preview does not change.
+  const analysisTurn = ((analysis.kind === 'done' ? analysis.fen : scene.fen).split(' ')[1] ?? 'w') as 'w' | 'b';
   const options = optionStates(session.look, { flip: session.flip, names }, ALL_OPTIONS, () => true);
   const s = store.getState();
   const copy = async () => {
@@ -396,7 +399,10 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
         </>} />
       <main className="mx-auto grid max-w-6xl gap-4 p-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] md:items-start">
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="relative">
+          {/* With Silnik on, its bar stands beside the board, as tall as it; the row is the board and the bar wide, centred. */}
+          <div data-board-row className={`mx-auto flex w-full justify-center gap-2 ${engineOn ? 'max-w-[calc(min(92vw,34rem)+2rem)]' : ''}`}>
+          {engineOn && <EvalBar score={analysis.kind === 'done' ? analysis.analysis.lines[0]?.score ?? null : null} turn={analysisTurn} flip={session.flip} secret={guessing && !revealed} />}
+          <div className="relative min-w-0 flex-1">
           <Board scene={scene} flip={session.flip} squareNames={names} knightSquare={knight} knightsOf={knightsOf}
             onSquare={bubble || preview ? onPreviewTap : playing ? onPlayTap : session.look.moves === 'knight' ? onKnightTap : engineOn && guessing ? onGuessTap : undefined}
             tapMarks={pickFrom ? { right: pickFrom } : {}} picked={picked} plan={plan?.steps.slice(0, 1)}
@@ -430,6 +436,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
               </div>
             )}
           </div>
+          </div>
           {preview && (
             <div data-preview role="status" className="flex flex-wrap items-center gap-2 rounded-card bg-card p-3 shadow-card">
               <p className="w-full font-black"><span aria-hidden="true">👁 </span>{after && previewMove
@@ -455,7 +462,7 @@ export function FreeBoard({ entryId }: { entryId?: string } = {}) {
                   </div>}
             </div>
           )}
-          {(!playing || engineOn) && (!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={(scene.fen.split(' ')[1] ?? 'w') as 'w' | 'b'} onRetry={retry} />}
+          {(!playing || engineOn) && (!guessing || analysis.kind !== 'thinking') && <EnginePanel state={guessing && !revealed && analysis.kind === 'done' ? { kind: 'off' } : analysis} turn={analysisTurn} onRetry={retry} />}
           {engineOn && !playing && (
             <div className="flex flex-col gap-2 rounded-card bg-card p-3 shadow-card">
               <Toggle isSelected={guessing} onChange={(on) => { setGuessing(on); resetGuess(); }}>{t('guessMode')}</Toggle>
