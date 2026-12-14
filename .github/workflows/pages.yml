@@ -12,13 +12,13 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    # A newer push holds everything the older one does, so it stops the older build instead of waiting for it.
+    concurrency:
+      group: pages-build
+      cancel-in-progress: true
     defaults:
       run:
         working-directory: platform
@@ -43,6 +43,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # A deployment that has started always finishes.
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

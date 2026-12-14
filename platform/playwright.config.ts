@@ -5,7 +5,8 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
   fullyParallel: false,
-  workers: 1,
+  // Files run side by side, the tests inside one in order. Each test has its own browser context, so they share nothing.
+  workers: 4,
   reporter: [['list']],
   use: { baseURL: 'http://localhost:4317/', trace: 'retain-on-failure' },
   webServer: { command: 'npx vite preview --outDir site --port 4317 --strictPort', url: 'http://localhost:4317/', reuseExistingServer: true },

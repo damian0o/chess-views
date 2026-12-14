@@ -60,7 +60,8 @@ describe('a lesson on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     await waitFor(() => expect(store.getState().run?.step.id).toBe('s03-roads'));
     await waitFor(() => expect(sheet().dataset.sheet).toBe('down'));
-    expect(document.activeElement?.hasAttribute('data-step-text')).toBe(true);
+    // The focus moves in an effect after the sheet: on a slow machine that is a moment later.
+    await waitFor(() => expect(document.activeElement?.hasAttribute('data-step-text')).toBe(true));
   });
   test('after Next the board stays a moment (inert), then slides down slowly to the new instruction', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
