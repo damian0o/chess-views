@@ -22,7 +22,7 @@ describe('home with rooms', () => {
     const store = await withPlayer();
     mount(<AppRoutes />, { store, path: '/home' });
     const text = async (name: string) => (await screen.findByRole('article', { name })).textContent ?? '';
-    expect(await text('Wzory')).toContain('Lekcje: 2 · Pozycje: 7');
+    expect(await text('Wzory')).toContain('Lekcje: 2 · Pozycje: 8');
     expect(await text('Partie')).toMatch(/Lekcje: 4 · Pozycje: \d+/);
     expect(await text('Końcówki')).toContain('Lekcje: 1 · Pozycje: 8');
   });

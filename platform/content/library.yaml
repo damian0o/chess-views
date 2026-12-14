@@ -193,6 +193,21 @@
       1. d4 d5 2. Nc3 Nf6 3. Bf4 c6 4. e3 Qb6 5. a3 Qxb2 6. Na4 Qxa1 7. Qxa1
     ply: 10
   scene: board+reach
+- id: trapped-queen-sicilian
+  room: patterns
+  tags:
+    - problem
+    - opening
+    - tactic
+    - knight
+  source:
+    kind: pgn
+    pgn: |-
+      [Event "White to play and trap the queen"]
+
+      1. d4 e6 2. e4 c5 3. Nf3 cxd4 4. Nxd4 Qa5+ 5. Bd2 Qb6 6. c3 Qxb2 7. Nb3 Nc6 8. Bc1 Qxa1 9. Nxa1
+    ply: 12
+  scene: board+reach
 - id: knight-corner
   room: endgames
   tags:

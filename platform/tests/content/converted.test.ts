@@ -80,9 +80,9 @@ describe('converted content', () => {
   });
 
   test('the library has the 25 proof-of-concept entries, then the new ones, in both languages', () => {
-    expect(out.library.en).toHaveLength(27);
-    expect(out.library.pl).toHaveLength(27);
-    expect(out.library.pl.map((e) => e.id).filter((id) => !['queen-rook-mate', 'trapped-queen-b2'].includes(id))).toEqual(POC.positions.map((p) => p.id));
+    expect(out.library.en).toHaveLength(28);
+    expect(out.library.pl).toHaveLength(28);
+    expect(out.library.pl.map((e) => e.id).filter((id) => !['queen-rook-mate', 'trapped-queen-b2', 'trapped-queen-sicilian'].includes(id))).toEqual(POC.positions.map((p) => p.id));
   });
 });
 

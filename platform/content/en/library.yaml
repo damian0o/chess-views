@@ -85,6 +85,12 @@ trapped-queen-b2:
   note: "Black's queen came out too early and took the pawn on b2. Find the white
     move that leaves her no safe square, then press ▶ to check. Step back to 5.a3
     too: what was that little pawn move for?"
+trapped-queen-sicilian:
+  name: The queen trap 2
+  note: "The queen has taken the pawn on b2 again, this time in the Sicilian
+    Defence. First find the move that cuts off her way home, then the move that
+    attacks her. Press ▶ to check. What is the same as in the first trap, and
+    what is different?"
 knight-corner:
   name: Knight in the corner
   note: Turn on hop counts. How many hops from the corner to the other corner?

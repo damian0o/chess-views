@@ -86,6 +86,12 @@ trapped-queen-b2:
   note: "Czarny hetman wyszedł za wcześnie i zabrał pionka na b2. Znajdź ruch
     białych, po którym nie ma już bezpiecznego pola, potem naciśnij ▶, żeby
     sprawdzić. Cofnij też do 5.a3: po co białym był ten mały ruch pionkiem?"
+trapped-queen-sicilian:
+  name: Pułapka na hetmana 2
+  note: "Hetman znowu zabrał pionka na b2, tym razem w obronie sycylijskiej.
+    Najpierw znajdź ruch, który odcina mu drogę do domu, a potem ruch, który go
+    atakuje. Naciśnij ▶, żeby sprawdzić. Co jest tu takie samo jak w pierwszej
+    pułapce, a co inne?"
 knight-corner:
   name: Skoczek w rogu
   note: "Włącz liczenie skoków. Ile skoków z rogu do drugiego rogu? Które pola są
