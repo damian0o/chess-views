@@ -12,7 +12,7 @@ library: french-chain
 ## s01-play {scene: "board", pgn: "1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6", ply: 0, flip: true, playTo: 10}
 
 ::: kids
-This time you play Black, so the board is turned round. Press ▶ and watch the start. Black's whole plan is one sentence: hit the d4 pawn.
+This time you play Black. White always moves first, and a defence is the way Black answers. White plays e4 and d4, and Black answers e6 and d5. These White moves with these Black answers are the French Defence. Press ▶ and watch the start. Black's whole plan is one sentence: hit the d4 pawn.
 :::
 
 ## s02-helper {scene: "board", same: true, ply: 2, flip: true}
@@ -30,7 +30,7 @@ White played e4, and Black answered modestly: e6. The pawn moved only one square
 ## s03-shut {scene: "board+roads", same: true, ply: 4, flip: true}
 
 ::: kids
-Everything has its price. In the London System the bishop goes out before a pawn closes the gate. Here the c8 bishop was left inside.
+Everything has its price. The e6 pawn guards d5, but it closes the gate for the c8 bishop. The bishop was left inside.
 :::
 
 ? Which pawn closes the road of the bishop on c8? Tap it. {tap: e6}
@@ -51,7 +51,7 @@ White went on: e5. The pawns d4 and e5 are a chain: one holds the other. You bre
 Now hit d4 with a pawn. Pawns take diagonally.
 :::
 
-? Which square should the black c pawn go to, to attack d4? Tap it. {tap: c5}
+? Which square should the black c pawn go to, to attack d4? Tap that square. {tap: c5}
 ! Yes: c5! It is the most important move of this lesson.
 
 ## s06-two {scene: "board", same: true, ply: 8, flip: true}
@@ -126,7 +126,7 @@ Black first played Bd7 and only then took on d4. The same pawn, but now it is re
 Another way: the white bishop stands modestly on e2. Now it is time for the g8 knight. It wants to attack d4 too.
 :::
 
-? On which square would the e5 pawn take it? Tap it. {tap: f6}
+? On which square would the e5 pawn take it? Tap that square. {tap: f6}
 ! Yes: f6. That is why in the French the knight goes through e7.
 
 ## s14-third {scene: "board", same: true, ply: 15, flip: true, solve: "Add a third attacker on d4"}

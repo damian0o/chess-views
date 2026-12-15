@@ -13,7 +13,7 @@ library: french-chain
 ## s01-play {scene: "board", pgn: "1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6", ply: 0, flip: true, playTo: 10}
 
 ::: kids
-Tym razem grasz czarnymi, więc plansza jest obrócona. Naciskaj ▶ i zobacz początek. Cały plan czarnych to jedno zdanie: uderzaj w pionka d4.
+Tym razem grasz czarnymi. Białe zawsze zaczynają, a obrona to sposób, w jaki odpowiadają czarne. Białe grają e4 i d4, a czarne odpowiadają e6 i d5. Właśnie te ruchy białych i takie odpowiedzi czarnych to obrona francuska. Naciskaj ▶ i zobacz początek. Cały plan czarnych to jedno zdanie: uderzaj w pionka d4.
 :::
 
 ## s02-helper {scene: "board", same: true, ply: 2, flip: true}
@@ -31,7 +31,7 @@ Białe zagrały e4, a czarne odpowiedziały skromnie: e6. Pionek poszedł tylko 
 ## s03-shut {scene: "board+roads", same: true, ply: 4, flip: true}
 
 ::: kids
-Wszystko ma swoją cenę. W Systemie londyńskim goniec wychodzi, zanim pionek zamknie bramę. Tutaj goniec c8 został w środku.
+Wszystko ma swoją cenę. Pionek e6 pilnuje pola d5, ale zamyka bramę gońcowi c8. Goniec został w środku.
 :::
 
 ? Który pionek zamyka drogę gońcowi z c8? Dotknij go. {tap: e6}
@@ -52,7 +52,7 @@ Białe poszły dalej: e5. Pionki d4 i e5 to łańcuch: jeden trzyma drugiego. Ł
 Teraz uderz w d4 pionkiem. Pionki biją na ukos.
 :::
 
-? Na które pole ma pójść czarny pionek c, żeby zaatakować d4? Dotknij go. {tap: c5}
+? Na które pole ma pójść czarny pionek c, żeby zaatakować d4? Dotknij tego pola. {tap: c5}
 ! Tak: c5! To najważniejszy ruch w tej lekcji.
 
 ## s06-two {scene: "board", same: true, ply: 8, flip: true}
@@ -127,7 +127,7 @@ Czarne najpierw zagrały Bd7, a dopiero potem zbiły na d4. Ten sam pionek, ale 
 Inna droga: biały goniec stoi skromnie na e2. Teraz pora na skoczka z g8. On też chce atakować d4.
 :::
 
-? Na którym polu zbiłby go pionek e5? Dotknij go. {tap: f6}
+? Na którym polu zbiłby go pionek e5? Dotknij tego pola. {tap: f6}
 ! Tak: f6. Dlatego we francuskiej skoczek idzie przez e7.
 
 ## s14-third {scene: "board", same: true, ply: 15, flip: true, solve: "Dołóż trzeciego napastnika na d4"}
