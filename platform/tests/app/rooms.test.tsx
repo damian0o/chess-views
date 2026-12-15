@@ -25,7 +25,7 @@ describe('home with rooms', () => {
     expect(await text('Wzory')).toContain('Lekcje: 2 · Pozycje: 14');
     expect(await text('Partie')).toMatch(/Lekcje: 4 · Pozycje: \d+/);
     expect(await text('Końcówki')).toContain('Lekcje: 1 · Pozycje: 8');
-    expect(await text('Debiuty i plany')).toContain('Lekcje: 1 · Pozycje: 8');
+    expect(await text('Debiuty i plany')).toContain('Lekcje: 2 · Pozycje: 8');
   });
   test('Kontynuuj shows the lesson opened last and opens it', async () => {
     const store = await withPlayer();
